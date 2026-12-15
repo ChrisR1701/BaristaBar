@@ -20,7 +20,7 @@ describe('carafe calculation engine', () => {
 	it('separates Hot and Cool carafe drinks accurately', () => {
 		const summary = calculateCarafePlans(
 			[
-				{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 1 }, // 120 ml hot
+				{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 1 }, // 86 ml hot
 				{ id: '2', drinkId: 'iced-latte-macchiato', size: 'M', quantity: 1 } // 165 ml cool
 			],
 			drinks,
@@ -31,9 +31,9 @@ describe('carafe calculation engine', () => {
 
 		expect(summary.totalDrinks).toBe(2);
 		expect(summary.activeCarafes).toEqual(['hot', 'cool']);
-		expect(summary.hot.rawMl).toBe(120);
+		expect(summary.hot.rawMl).toBe(86);
 		expect(summary.hot.bufferMl).toBe(15);
-		expect(summary.hot.targetMl).toBe(135);
+		expect(summary.hot.targetMl).toBe(101);
 		expect(summary.hot.status).toBe('optimal');
 
 		expect(summary.cool.rawMl).toBe(165);
@@ -74,9 +74,9 @@ describe('carafe calculation engine', () => {
 		expect(summary.hot.batches[0].recommendedPourMl).toBe(188);
 	});
 
-	it('packs two medium cappuccinos into one batch and spills the third into batch 2', () => {
+	it('packs two XL cappuccinos into one batch and spills the third into batch 2', () => {
 		const summary = calculateCarafePlans(
-			[{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 3 }], // 3 * 120 = 360 ml
+			[{ id: '1', drinkId: 'cappuccino', size: 'XL', quantity: 3 }], // 3 * 130 = 390 ml
 			drinks,
 			carafes,
 			profile,
@@ -86,9 +86,9 @@ describe('carafe calculation engine', () => {
 		expect(summary.hot.status).toBe('overflow');
 		expect(summary.hot.batches.length).toBe(2);
 		expect(summary.hot.batches[0].items.length).toBe(2);
-		expect(summary.hot.batches[0].rawMl).toBe(240);
+		expect(summary.hot.batches[0].rawMl).toBe(260);
 		expect(summary.hot.batches[1].items.length).toBe(1);
-		expect(summary.hot.batches[1].rawMl).toBe(120);
+		expect(summary.hot.batches[1].rawMl).toBe(130);
 	});
 
 	it('converts accurately between ml and 345 ml 1–5/MAX carafe lines', () => {
@@ -149,7 +149,7 @@ describe('carafe calculation engine', () => {
 		);
 		expect(singleSummary.cool.drinkCount).toBe(0);
 		expect(singleSummary.hot.drinkCount).toBe(2);
-		expect(singleSummary.hot.rawMl).toBe(120 + 115);
+		expect(singleSummary.hot.rawMl).toBe(86 + 115);
 
 		const cartonSummary = calculateCarafePlans(
 			[{ id: '1', drinkId: 'latte-macchiato', size: 'XL', quantity: 4 }], // 920 ml total

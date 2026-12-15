@@ -52,7 +52,12 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			name: 'Cappuccino',
 			carafe: 'hot',
 			defaultSize: 'M',
-			sizes: estSizes(90, 120, 155, 190),
+			sizes: {
+				S: { ml: 65, calibrated: false, calibrationCount: 0 },
+				M: { ml: 86, calibrated: false, calibrationCount: 0 },
+				L: { ml: 108, calibrated: false, calibrationCount: 0 },
+				XL: { ml: 130, calibrated: true, calibrationCount: 1 }
+			},
 			frothLevel: 'dense',
 			aromaLevel: 3,
 			recommendedMugMl: 240,

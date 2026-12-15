@@ -215,6 +215,17 @@ export function validateAppState(candidate: unknown): {
 				return { ...d, frothLevel: 'creamy' as const };
 			}
 			if (
+				d.id === 'cappuccino' &&
+				!d.isCustom &&
+				Object.values(d.sizes).every((s) => !s.calibrated) &&
+				d.sizes.XL.ml === 190
+			) {
+				const def = fallbackById.get('cappuccino');
+				if (def) {
+					return { ...d, sizes: def.sizes };
+				}
+			}
+			if (
 				d.id === 'latte-macchiato' &&
 				!d.isCustom &&
 				Object.values(d.sizes).every((s) => !s.calibrated) &&
