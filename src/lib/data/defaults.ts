@@ -1,0 +1,284 @@
+import type {
+	AppState,
+	CarafeConfig,
+	CarafeId,
+	DrinkRecipe,
+	DrinkSize,
+	MaintenanceTask,
+	SizeMeasurement,
+	UserProfile
+} from '$lib/types/domain';
+
+function estSizes(s: number, m: number, l: number, xl: number): Record<DrinkSize, SizeMeasurement> {
+	return {
+		S: { ml: s, calibrated: false, calibrationCount: 0 },
+		M: { ml: m, calibrated: false, calibrationCount: 0 },
+		L: { ml: l, calibrated: false, calibrationCount: 0 },
+		XL: { ml: xl, calibrated: false, calibrationCount: 0 }
+	};
+}
+
+export function createDefaultCarafes(): Record<CarafeId, CarafeConfig> {
+	return {
+		hot: {
+			id: 'hot',
+			name: 'LatteCrema Hot',
+			lidLabel: 'Black Lid',
+			maxMl: 300,
+			minMl: 50,
+			bufferMl: 15,
+			notchesMl: [50, 100, 150, 200, 250],
+			emptyWeightGrams: 225
+		},
+		cool: {
+			id: 'cool',
+			name: 'LatteCrema Cool',
+			lidLabel: 'White Lid',
+			maxMl: 300,
+			minMl: 50,
+			bufferMl: 15,
+			notchesMl: [50, 100, 150, 200, 250],
+			emptyWeightGrams: 220
+		}
+	};
+}
+
+export function createDefaultDrinks(): DrinkRecipe[] {
+	return [
+		{
+			id: 'cappuccino',
+			name: 'Cappuccino',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(90, 120, 155, 190),
+			frothLevel: 'dense',
+			aromaLevel: 3,
+			recommendedMugMl: 240,
+			notes: 'Direct button on Magnifica Duo. Dial at MAX (thick froth). Use fridge-cold ~5°C milk.',
+			isCustom: false
+		},
+		{
+			id: 'latte-macchiato',
+			name: 'Latte Macchiato',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(140, 185, 225, 260),
+			frothLevel: 'creamy',
+			aromaLevel: 3,
+			recommendedMugMl: 350,
+			notes: 'More Hot Drinks menu. Dial at MED (creamy froth) — milk dispenses first, then layered espresso.',
+			isCustom: false
+		},
+		{
+			id: 'flat-white',
+			name: 'Flat White',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(95, 130, 160, 195),
+			frothLevel: 'creamy',
+			aromaLevel: 4,
+			recommendedMugMl: 220,
+			notes: 'More Hot Drinks menu. Official manual recommends dial at MED (creamy froth) over rich espresso.',
+			isCustom: false
+		},
+		{
+			id: 'caffelatte',
+			name: 'Caffelatte',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(130, 170, 210, 250),
+			frothLevel: 'light',
+			aromaLevel: 2,
+			recommendedMugMl: 320,
+			notes: 'More Hot Drinks menu. Dial at MIN (light foam) for a smooth, milk-forward cup.',
+			isCustom: false
+		},
+		{
+			id: 'hot-milk',
+			name: 'Hot Milk',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(100, 150, 200, 250),
+			frothLevel: 'dense',
+			aromaLevel: 1,
+			recommendedMugMl: 280,
+			notes: 'More Hot Drinks menu. Set dial to MAX for frothed hot milk, or MIN for flat un-frothed hot milk.',
+			isCustom: false
+		},
+		{
+			id: 'iced-cappuccino',
+			name: 'Iced Cappuccino',
+			carafe: 'cool',
+			defaultSize: 'M',
+			sizes: estSizes(85, 115, 145, 180),
+			frothLevel: 'dense',
+			aromaLevel: 4,
+			iceGrams: 80,
+			recommendedMugMl: 350,
+			notes: 'Direct button (Ice / Extra Ice). White-lid Cool carafe at MAX with 5°C skimmed (<0.5%) or Barista plant milk.',
+			isCustom: false
+		},
+		{
+			id: 'iced-latte-macchiato',
+			name: 'Iced Latte Macchiato',
+			carafe: 'cool',
+			defaultSize: 'M',
+			sizes: estSizes(125, 165, 205, 240),
+			frothLevel: 'creamy',
+			aromaLevel: 3,
+			iceGrams: 100,
+			recommendedMugMl: 400,
+			notes: 'Direct button (Ice / Extra Ice). White-lid Cool carafe at MED with 5°C skimmed (<0.5%) or Barista plant milk.',
+			isCustom: false
+		},
+		{
+			id: 'iced-flat-white',
+			name: 'Iced Flat White',
+			carafe: 'cool',
+			defaultSize: 'M',
+			sizes: estSizes(90, 120, 150, 185),
+			frothLevel: 'creamy',
+			aromaLevel: 4,
+			iceGrams: 75,
+			recommendedMugMl: 300,
+			notes: 'More Cold Drinks menu (Ice / Extra Ice). Official manual recommends dial at MED (creamy cold froth).',
+			isCustom: false
+		},
+		{
+			id: 'iced-caffelatte',
+			name: 'Iced Caffelatte',
+			carafe: 'cool',
+			defaultSize: 'M',
+			sizes: estSizes(120, 160, 200, 240),
+			frothLevel: 'light',
+			aromaLevel: 2,
+			iceGrams: 90,
+			recommendedMugMl: 360,
+			notes: 'More Cold Drinks menu (Ice / Extra Ice). Dial at MIN (light cold froth) over ice.',
+			isCustom: false
+		},
+		{
+			id: 'cold-milk',
+			name: 'Cold Milk',
+			carafe: 'cool',
+			defaultSize: 'M',
+			sizes: estSizes(90, 140, 185, 230),
+			frothLevel: 'dense',
+			aromaLevel: 1,
+			iceGrams: 60,
+			recommendedMugMl: 300,
+			notes: 'More Cold Drinks menu. Dial at MAX for thick cold foam (skimmed <0.5% dairy or Barista oat/soy/almond).',
+			isCustom: false
+		}
+	];
+}
+
+export function createDefaultProfiles(): UserProfile[] {
+	return [
+		{
+			id: 'default-barista',
+			name: 'Home Barista',
+			avatarEmoji: '☕',
+			favorites: [
+				{ drinkId: 'cappuccino', size: 'M' },
+				{ drinkId: 'flat-white', size: 'M' },
+				{ drinkId: 'iced-latte-macchiato', size: 'M' }
+			],
+			sizeOverrides: {}
+		}
+	];
+}
+
+export function createDefaultMaintenanceTasks(nowIso = new Date().toISOString()): MaintenanceTask[] {
+	return [
+		{
+			id: 'cool-carafe-clean',
+			name: 'LatteCrema Cool Carafe Thorough Clean',
+			category: 'cool-carafe',
+			intervalDays: 1,
+			intervalBrews: 4,
+			brewsSinceLast: 0,
+			lastCompletedAt: nowIso,
+			notes: 'Manual limit: max 1 day fridge storage (never >30 min out). Run CLEAN cycle after use; disassemble & dishwasher 50°C Eco (lid upright in top rack) or soak 30 min in 40–50°C soapy water.'
+		},
+		{
+			id: 'hot-carafe-clean',
+			name: 'LatteCrema Hot Carafe Thorough Clean',
+			category: 'hot-carafe',
+			intervalDays: 2,
+			intervalBrews: 6,
+			brewsSinceLast: 0,
+			lastCompletedAt: nowIso,
+			notes: 'Manual limit: max 2 days fridge storage (never >30 min out). Run CLEAN cycle after use; disassemble lid, milk spout extension & intake tube for 50°C Eco dishwasher or 30 min warm soapy soak.'
+		},
+		{
+			id: 'drip-tray-grounds',
+			name: 'Grounds Container & Drip Tray Empty',
+			category: 'drip-tray',
+			intervalDays: 3,
+			intervalBrews: 14,
+			brewsSinceLast: 0,
+			lastCompletedAt: nowIso,
+			notes: 'Manual requires emptying within 72h (3 days) to prevent mould. Always empty grounds container whenever the drip tray is removed. Only the metal grille is dishwasher-safe.'
+		},
+		{
+			id: 'brew-group-rinse',
+			name: 'Machine Deep Clean & Brew Unit Rinse',
+			category: 'brew-group',
+			intervalDays: 30,
+			intervalBrews: 60,
+			brewsSinceLast: 0,
+			lastCompletedAt: nowIso,
+			notes: '~10 min guided cycle with a cleaning tablet in the pre-ground funnel, then rinse the brewing unit under running water ONLY (no detergent, NOT dishwasher-safe).'
+		},
+		{
+			id: 'water-tank-clean',
+			name: 'Water Tank & Pre-Ground Funnel Clean',
+			category: 'water-tank',
+			intervalDays: 30,
+			brewsSinceLast: 0,
+			lastCompletedAt: nowIso,
+			notes: 'Clean monthly (or wash tank if unused >3 days). Use a damp cloth and mild detergent, rinse well, and check the pre-ground funnel is clear.'
+		},
+		{
+			id: 'water-filter',
+			name: 'Water Softener Filter Replacement',
+			category: 'filter',
+			intervalDays: 60,
+			brewsSinceLast: 0,
+			lastCompletedAt: nowIso,
+			notes: 'Replace De’Longhi water softener filter every 2 months (60 days) of normal use, or after 3 weeks (21 days) if the machine is left unused.'
+		},
+		{
+			id: 'descale-cycle',
+			name: 'Descaling Cycle (EcoDecalk)',
+			category: 'descale',
+			intervalDays: 90,
+			intervalBrews: 200,
+			brewsSinceLast: 0,
+			lastCompletedAt: nowIso,
+			notes: '~25 min guided cycle when prompted. Pour 100 ml De’Longhi EcoDecalk to Level A + 1 L water to Level B, and place a 2 L container under spouts.'
+		}
+	];
+}
+
+export function createDefaultState(nowIso = new Date().toISOString()): AppState {
+	const profiles = createDefaultProfiles();
+	return {
+		schemaVersion: 1,
+		carafes: createDefaultCarafes(),
+		drinks: createDefaultDrinks(),
+		profiles,
+		activeProfileId: profiles[0].id,
+		queue: [],
+		calibrationLog: [],
+		maintenanceTasks: createDefaultMaintenanceTasks(nowIso),
+		totalBrewsLogged: 0,
+		settings: {
+			unit: 'ml',
+			themeMode: 'dark',
+			includeBuffer: true,
+			milkDensity: 1.03
+		}
+	};
+}

@@ -1,0 +1,438 @@
+<script lang="ts">
+	import { SegmentedControl, Switch } from '@skeletonlabs/skeleton-svelte';
+	import {
+		Check,
+		CheckCircle2,
+		Flame,
+		Minus,
+		Plus,
+		Scale,
+		Search,
+		Snowflake,
+		Sparkles,
+		Star,
+		Trash2
+	} from 'lucide-svelte';
+	import CarafeGauge from '$lib/components/CarafeGauge.svelte';
+	import { appStore } from '$lib/stores/appState.svelte';
+	import {
+		DRINK_SIZES,
+		FROTH_DIAL_CODES,
+		FROTH_LABELS,
+		type CarafeId,
+		type DrinkSize
+	} from '$lib/types/domain';
+	import { getEffectiveMilkMl } from '$lib/utils/carafe';
+	import { formatVolume } from '$lib/utils/units';
+
+	let carafeFilter = $state<'all' | CarafeId>('all');
+	let searchQuery = $state('');
+	let previewCarafe = $state<CarafeId>('hot');
+	let selectedSizes = $state<Record<string, DrinkSize>>({});
+
+	const unit = $derived(appStore.state.settings.unit);
+	const summary = $derived(appStore.carafeSummary);
+
+	function getSelectedSize(drinkId: string, defaultSize: DrinkSize): DrinkSize {
+		return selectedSizes[drinkId] ?? defaultSize;
+	}
+
+	function setSelectedSize(drinkId: string, size: DrinkSize) {
+		selectedSizes = { ...selectedSizes, [drinkId]: size };
+	}
+
+	const filteredDrinks = $derived.by(() => {
+		const q = searchQuery.trim().toLowerCase();
+		return appStore.state.drinks.filter((d) => {
+			if (carafeFilter !== 'all' && d.carafe !== carafeFilter) return false;
+			if (q && !d.name.toLowerCase().includes(q) && !d.notes.toLowerCase().includes(q)) {
+				return false;
+			}
+			return true;
+		});
+	});
+
+	const resolvedFavorites = $derived.by(() => {
+		const map = new Map(appStore.state.drinks.map((d) => [d.id, d]));
+		return appStore.activeProfile.favorites
+			.map((fav) => {
+				const drink = map.get(fav.drinkId);
+				if (!drink) return null;
+				const { ml } = getEffectiveMilkMl(drink, fav.size, appStore.activeProfile);
+				return { ...fav, drink, ml };
+			})
+			.filter((x): x is NonNullable<typeof x> => x !== null);
+	});
+
+	const allQueuedItems = $derived([...summary.hot.items, ...summary.cool.items]);
+</script>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+	<!-- LEFT: Favorites & Drink Catalog Picker -->
+	<section class="lg:col-span-7 space-y-5 order-2 lg:order-1">
+		<!-- Active Profile Quick Favorites -->
+		{#if resolvedFavorites.length > 0}
+			<div class="card border border-surface-200-800 bg-surface-100-900/60 p-4">
+				<div class="flex items-center justify-between gap-2 mb-2.5">
+					<div class="flex items-center gap-2">
+						<Star class="h-4 w-4 text-primary-500 fill-primary-500" />
+						<h2 class="text-xs font-bold uppercase tracking-wider text-surface-600-400">
+							{appStore.activeProfile.avatarEmoji} {appStore.activeProfile.name}’s Quick Pours
+						</h2>
+					</div>
+					<span class="text-[11px] text-surface-500">Tap to queue</span>
+				</div>
+				<div class="flex flex-wrap gap-2">
+					{#each resolvedFavorites as fav (`${fav.drinkId}-${fav.size}`)}
+						<button
+							type="button"
+							class="btn btn-sm border transition-all {fav.drink.carafe === 'hot'
+								? 'preset-tonal-primary border-primary-500/30'
+								: 'preset-tonal-secondary border-secondary-500/30'}"
+							onclick={() => appStore.addToQueue(fav.drinkId, fav.size)}
+						>
+							<Plus class="h-3.5 w-3.5" />
+							<span class="font-semibold">{fav.drink.name}</span>
+							<span class="badge preset-filled-surface-800-200 text-[10px] px-1.5 py-0">
+								{fav.size}
+							</span>
+							<span class="text-xs opacity-80 tabular-nums">{formatVolume(fav.ml, unit)}</span>
+						</button>
+					{/each}
+				</div>
+			</div>
+		{/if}
+
+		<!-- Filter & Search Toolbar -->
+		<div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+			<SegmentedControl
+				value={carafeFilter}
+				onValueChange={(e) => {
+					if (e.value === 'all' || e.value === 'hot' || e.value === 'cool') {
+						carafeFilter = e.value;
+					}
+				}}
+				aria-label="Filter drinks by carafe"
+			>
+				<SegmentedControl.Control
+					class="bg-surface-100-900 border border-surface-200-800 p-1 rounded-xl w-full sm:w-auto"
+				>
+					<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-lg" />
+					<SegmentedControl.Item value="all" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
+						<SegmentedControl.ItemText>All ({appStore.state.drinks.length})</SegmentedControl.ItemText>
+						<SegmentedControl.ItemHiddenInput />
+					</SegmentedControl.Item>
+					<SegmentedControl.Item value="hot" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
+						<SegmentedControl.ItemText>Hot (Black Lid)</SegmentedControl.ItemText>
+						<SegmentedControl.ItemHiddenInput />
+					</SegmentedControl.Item>
+					<SegmentedControl.Item value="cool" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
+						<SegmentedControl.ItemText>Cool (White Lid)</SegmentedControl.ItemText>
+						<SegmentedControl.ItemHiddenInput />
+					</SegmentedControl.Item>
+				</SegmentedControl.Control>
+			</SegmentedControl>
+
+			<div class="relative flex-1 sm:max-w-xs">
+				<Search class="h-4 w-4 text-surface-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+				<input
+					type="search"
+					class="input pl-9 py-2 text-sm bg-surface-100-900 border-surface-200-800 rounded-xl w-full"
+					placeholder="Filter drinks..."
+					bind:value={searchQuery}
+				/>
+			</div>
+		</div>
+
+		<!-- Drink Cards Grid -->
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+			{#each filteredDrinks as drink (drink.id)}
+				{@const size = getSelectedSize(drink.id, drink.defaultSize)}
+				{@const effective = getEffectiveMilkMl(drink, size, appStore.activeProfile)}
+				{@const isFav = appStore.isFavorite(drink.id, size)}
+				{@const isHot = drink.carafe === 'hot'}
+
+				<article
+					class="card border border-surface-200-800 bg-surface-100-900/75 p-4 flex flex-col justify-between gap-3.5 hover:border-surface-400-600 transition-colors"
+				>
+					<!-- Top row -->
+					<div class="space-y-2">
+						<div class="flex items-start justify-between gap-2">
+							<div class="min-w-0">
+								<div class="flex items-center gap-1.5 flex-wrap">
+									<h3 class="font-bold text-base leading-snug truncate">{drink.name}</h3>
+									<span
+										class="badge text-[10px] font-semibold gap-1 {isHot
+											? 'preset-tonal-primary'
+											: 'preset-tonal-secondary'}"
+									>
+										{#if isHot}
+											<Flame class="h-3 w-3" />
+											Hot
+										{:else}
+											<Snowflake class="h-3 w-3" />
+											Cool
+										{/if}
+									</span>
+								</div>
+								<div class="flex items-center gap-1.5 mt-1 flex-wrap text-[11px] text-surface-600-400">
+									<span class="badge preset-tonal-surface text-[10px] font-bold px-1.5 py-0">
+										Dial {FROTH_DIAL_CODES[drink.frothLevel]}
+									</span>
+									<span>{FROTH_LABELS[drink.frothLevel].replace(/^(MIN|MED|MAX)\s—\s/, '')}</span>
+									{#if drink.iceGrams}
+										<span>· Ice</span>
+									{/if}
+									{#if drink.recommendedMugMl}
+										<span>· {drink.recommendedMugMl} ml</span>
+									{/if}
+								</div>
+							</div>
+
+							<div class="flex items-center gap-1 shrink-0">
+								<button
+									type="button"
+									class="btn-icon btn-icon-xs preset-tonal-surface"
+									onclick={() => appStore.toggleFavorite(drink.id, size)}
+									title={isFav ? 'Remove from profile quick pours' : 'Pin to profile quick pours'}
+									aria-label="Toggle favorite"
+								>
+									<Star
+										class="h-3.5 w-3.5 {isFav ? 'text-primary-500 fill-primary-500' : 'text-surface-500'}"
+									/>
+								</button>
+								<button
+									type="button"
+									class="btn-icon btn-icon-xs preset-tonal-surface"
+									onclick={() => appStore.openCalibrationFor(drink.id, size)}
+									title="Calibrate this drink & size"
+									aria-label="Calibrate {drink.name} {size}"
+								>
+									<Scale class="h-3.5 w-3.5 text-surface-600-400" />
+								</button>
+							</div>
+						</div>
+
+						<!-- Size selector using Skeleton SegmentedControl -->
+						<SegmentedControl
+							value={size}
+							onValueChange={(e) => {
+								if (e.value && DRINK_SIZES.includes(e.value as DrinkSize)) {
+									setSelectedSize(drink.id, e.value as DrinkSize);
+								}
+							}}
+							aria-label="{drink.name} size"
+						>
+							<SegmentedControl.Control
+								class="grid grid-cols-4 bg-surface-200-800/60 p-0.5 rounded-lg w-full"
+							>
+								<SegmentedControl.Indicator
+									class="{isHot ? 'preset-filled-primary-500' : 'preset-filled-secondary-500'} rounded-md"
+								/>
+								{#each DRINK_SIZES as sz (sz)}
+									<SegmentedControl.Item
+										value={sz}
+										class="py-1 text-center text-xs font-bold cursor-pointer"
+									>
+										<SegmentedControl.ItemText>{sz}</SegmentedControl.ItemText>
+										<SegmentedControl.ItemHiddenInput />
+									</SegmentedControl.Item>
+								{/each}
+							</SegmentedControl.Control>
+						</SegmentedControl>
+					</div>
+
+					<!-- Bottom readout + Add button -->
+					<div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-200-800/70">
+						<div>
+							<div class="flex items-center gap-1.5">
+								<span class="text-lg font-extrabold tabular-nums">
+									{formatVolume(effective.ml, unit)}
+								</span>
+								{#if effective.isProfileOverride}
+									<span class="badge preset-tonal-tertiary text-[10px] font-semibold">Custom</span>
+								{:else if effective.calibrated}
+									<span class="badge preset-tonal-success text-[10px] font-semibold gap-0.5">
+										<Check class="h-2.5 w-2.5" />
+										Calibrated
+									</span>
+								{:else}
+									<span class="badge preset-tonal-warning text-[10px] font-semibold">Est.</span>
+								{/if}
+							</div>
+						</div>
+
+						<button
+							type="button"
+							class="btn btn-sm font-semibold {isHot
+								? 'preset-filled-primary-500'
+								: 'preset-filled-secondary-500'}"
+							onclick={() => appStore.addToQueue(drink.id, size)}
+						>
+							<Plus class="h-4 w-4" />
+							<span>Add</span>
+						</button>
+					</div>
+				</article>
+			{/each}
+		</div>
+
+		{#if filteredDrinks.length === 0}
+			<div class="card border border-dashed border-surface-300-700 p-8 text-center space-y-2">
+				<p class="font-semibold">No drinks match “{searchQuery}”.</p>
+				<p class="text-xs text-surface-600-400">
+					Try clearing your search or add a custom drink in the Recipes tab.
+				</p>
+			</div>
+		{/if}
+	</section>
+
+	<!-- RIGHT: Sticky Dual Carafe Gauge & Order Queue -->
+	<aside class="lg:col-span-5 space-y-4 lg:sticky lg:top-20 order-1 lg:order-2">
+		<!-- Carafe Display -->
+		{#if summary.totalDrinks === 0}
+			<div class="space-y-3">
+				<div class="flex items-center justify-between gap-2">
+					<h2 class="text-xs font-bold uppercase tracking-wider text-surface-600-400">
+						Carafe Preview
+					</h2>
+					<SegmentedControl
+						value={previewCarafe}
+						onValueChange={(e) => {
+							if (e.value === 'hot' || e.value === 'cool') previewCarafe = e.value;
+						}}
+						aria-label="Preview carafe"
+					>
+						<SegmentedControl.Control class="bg-surface-100-900 border border-surface-200-800 p-0.5 rounded-lg">
+							<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
+							<SegmentedControl.Item value="hot" class="px-2.5 py-1 text-xs font-semibold cursor-pointer">
+								<SegmentedControl.ItemText>Hot</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+							<SegmentedControl.Item value="cool" class="px-2.5 py-1 text-xs font-semibold cursor-pointer">
+								<SegmentedControl.ItemText>Cool</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+						</SegmentedControl.Control>
+					</SegmentedControl>
+				</div>
+				<CarafeGauge plan={previewCarafe === 'hot' ? summary.hot : summary.cool} {unit} />
+			</div>
+		{:else}
+			{#if summary.hot.drinkCount > 0}
+				<CarafeGauge plan={summary.hot} {unit} />
+			{/if}
+			{#if summary.cool.drinkCount > 0}
+				<CarafeGauge plan={summary.cool} {unit} />
+			{/if}
+		{/if}
+
+		<!-- Active Order Queue Card -->
+		<div class="card border border-surface-200-800 bg-surface-100-900/80 p-4 space-y-3.5">
+			<div class="flex items-center justify-between gap-2">
+				<div class="flex items-center gap-2">
+					<Sparkles class="h-4 w-4 text-primary-500" />
+					<h3 class="font-bold text-sm">Brew Queue</h3>
+					<span class="badge preset-tonal-primary text-xs font-bold tabular-nums">
+						{summary.totalDrinks}
+					</span>
+				</div>
+
+				<!-- Intake Tube Buffer Switch -->
+				<Switch
+					checked={appStore.state.settings.includeBuffer}
+					onCheckedChange={(e) => appStore.setIncludeBuffer(e.checked)}
+					class="flex items-center gap-2 cursor-pointer"
+				>
+					<Switch.Label class="text-xs text-surface-600-400">
+						Intake buffer
+					</Switch.Label>
+					<Switch.Control class="w-9 h-5">
+						<Switch.Thumb />
+					</Switch.Control>
+					<Switch.HiddenInput />
+				</Switch>
+			</div>
+
+			{#if allQueuedItems.length === 0}
+				<p class="text-xs text-surface-600-400 py-3 text-center">
+					Tap <strong>+ Add</strong> on any hot or iced drink to calculate exact carafe milk levels.
+				</p>
+			{:else}
+				<ul class="divide-y divide-surface-200-800/70">
+					{#each allQueuedItems as item (item.queueItemId)}
+						<li class="py-2.5 flex items-center justify-between gap-2">
+							<div class="min-w-0">
+								<div class="flex items-center gap-1.5">
+									<span
+										class="h-2 w-2 rounded-full shrink-0 {item.drink.carafe === 'hot'
+											? 'bg-primary-500'
+											: 'bg-secondary-500'}"
+									></span>
+									<p class="font-semibold text-sm truncate">
+										{item.drink.name}
+										<span class="text-xs font-normal text-surface-600-400">({item.size})</span>
+									</p>
+								</div>
+								<p class="text-xs text-surface-600-400 tabular-nums pl-3.5">
+									{formatVolume(item.unitMl, unit)} × {item.quantity} =
+									<strong>{formatVolume(item.totalMl, unit)}</strong>
+									<span class="opacity-80">· Dial {FROTH_DIAL_CODES[item.drink.frothLevel]}</span>
+								</p>
+							</div>
+
+							<div class="flex items-center gap-1 shrink-0">
+								<button
+									type="button"
+									class="btn-icon btn-icon-xs preset-tonal-surface"
+									onclick={() => appStore.updateQueueQty(item.queueItemId, -1)}
+									aria-label="Decrease quantity"
+								>
+									<Minus class="h-3.5 w-3.5" />
+								</button>
+								<span class="w-6 text-center text-xs font-bold tabular-nums">{item.quantity}</span>
+								<button
+									type="button"
+									class="btn-icon btn-icon-xs preset-tonal-surface"
+									onclick={() => appStore.updateQueueQty(item.queueItemId, 1)}
+									aria-label="Increase quantity"
+								>
+									<Plus class="h-3.5 w-3.5" />
+								</button>
+								<button
+									type="button"
+									class="btn-icon btn-icon-xs preset-tonal-surface ml-1"
+									onclick={() => appStore.openCalibrationFor(item.drink.id, item.size)}
+									title="Calibrate after brewing"
+									aria-label="Calibrate {item.drink.name}"
+								>
+									<Scale class="h-3.5 w-3.5" />
+								</button>
+							</div>
+						</li>
+					{/each}
+				</ul>
+
+				<div class="pt-2 flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn preset-filled-primary-500 flex-1 font-semibold"
+						onclick={() => appStore.markQueueBrewed()}
+					>
+						<CheckCircle2 class="h-4 w-4" />
+						<span>Mark Brewed</span>
+					</button>
+					<button
+						type="button"
+						class="btn preset-tonal-surface"
+						onclick={() => appStore.clearQueue()}
+						title="Clear queue"
+					>
+						<Trash2 class="h-4 w-4" />
+						<span>Clear</span>
+					</button>
+				</div>
+			{/if}
+		</div>
+	</aside>
+</div>

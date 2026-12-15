@@ -1,0 +1,602 @@
+<script lang="ts">
+	import { AlertTriangle, CheckCircle2, Flame, Info, Layers, Snowflake } from 'lucide-svelte';
+	import { FROTH_DIAL_CODES, type VolumeUnit } from '$lib/types/domain';
+	import {
+		describeNotchGuidance,
+		formatCarafeLineLabel,
+		getSortedNotches,
+		mlToCarafeLine,
+		type CarafePlan
+	} from '$lib/utils/carafe';
+	import { formatVolume } from '$lib/utils/units';
+
+	interface Props {
+		plan: CarafePlan;
+		unit: VolumeUnit;
+		compact?: boolean;
+	}
+
+	let { plan, unit, compact = false }: Props = $props();
+
+	const isHot = $derived(plan.carafe.id === 'hot');
+	const guidance = $derived(describeNotchGuidance(plan.targetMl, plan.carafe, unit));
+	const lineLabel = $derived(formatCarafeLineLabel(plan.targetMl, plan.carafe));
+	const targetLineNum = $derived(mlToCarafeLine(plan.targetMl, plan.carafe));
+	const requiredDials = $derived.by(() => {
+		const order = ['MIN', 'MED', 'MAX'] as const;
+		const set = new Set(plan.items.map((it) => FROTH_DIAL_CODES[it.drink.frothLevel]));
+		return order.filter((code) => set.has(code));
+	});
+
+	// Photo-faithful LatteCrema carafe SVG geometry:
+	// Top dial knob: y 10..28
+	// Upper lid cap: y 28..56
+	// Collar ("LatteCrema HOT/COOL"): y 56..106
+	// Clear milk chamber: y 106..278 (MAX line sits at y 132 so there is authentic headspace below the collar!)
+	const CHAMBER_TOP = 106;
+	const MAX_Y = 132;
+	const CHAMBER_BOTTOM = 274;
+	const FILL_SPAN = CHAMBER_BOTTOM - MAX_Y; // 142px from bottom to MAX line
+
+	function mlToY(ml: number): number {
+		const ratio = Math.max(0, Math.min(1.12, ml / Math.max(1, plan.carafe.maxMl)));
+		return Math.max(CHAMBER_TOP + 4, CHAMBER_BOTTOM - ratio * FILL_SPAN);
+	}
+
+	const liquidTopY = $derived(mlToY(plan.targetMl));
+	const liquidHeight = $derived(Math.max(0, CHAMBER_BOTTOM - liquidTopY));
+	const sortedNotches = $derived(getSortedNotches(plan.carafe));
+
+	// Build stacked segment rects from bottom upward
+	const stackedSegments = $derived.by(() => {
+		const maxMl = Math.max(1, plan.carafe.maxMl);
+		let cursorMl = 0;
+		return plan.segments.map((seg) => {
+			const startMl = cursorMl;
+			const endMl = Math.min(maxMl * 1.12, cursorMl + seg.ml);
+			cursorMl = endMl;
+			const yBottom = mlToY(startMl);
+			const yTop = mlToY(endMl);
+			return {
+				...seg,
+				y: yTop,
+				height: Math.max(0, yBottom - yTop)
+			};
+		});
+	});
+
+	const segmentOpacities = [0.95, 0.82, 0.7, 0.88];
+</script>
+
+<div
+	class="card border bg-surface-100-900/80 p-4 sm:p-5 {plan.status === 'overflow'
+		? 'border-error-500/70'
+		: isHot
+			? 'border-primary-500/35'
+			: 'border-secondary-500/40'}"
+>
+	<!-- Header -->
+	<div class="flex items-start justify-between gap-2 mb-3">
+		<div class="flex items-center gap-2.5">
+			<div
+				class="flex h-9 w-9 items-center justify-center rounded-xl {isHot
+					? 'preset-tonal-primary'
+					: 'preset-tonal-secondary'}"
+			>
+				{#if isHot}
+					<Flame class="h-4.5 w-4.5" />
+				{:else}
+					<Snowflake class="h-4.5 w-4.5" />
+				{/if}
+			</div>
+			<div>
+				<div class="flex items-center gap-2">
+					<h3 class="font-bold text-sm sm:text-base leading-tight">{plan.carafe.name}</h3>
+					<span
+						class="badge text-[10px] font-semibold uppercase tracking-wider {isHot
+							? 'preset-filled-surface-800-200'
+							: 'preset-outlined-secondary-500 text-secondary-700-300'}"
+					>
+						{plan.carafe.lidLabel}
+					</span>
+				</div>
+				<p class="text-xs text-surface-600-400">
+					MAX {formatVolume(plan.carafe.maxMl, unit)} · {plan.drinkCount}
+					{plan.drinkCount === 1 ? 'drink' : 'drinks'} queued
+				</p>
+			</div>
+		</div>
+
+		{#if plan.status === 'optimal'}
+			<span class="badge preset-tonal-success text-xs font-semibold gap-1">
+				<CheckCircle2 class="h-3.5 w-3.5" />
+				Ready
+			</span>
+		{:else if plan.status === 'below-min'}
+			<span class="badge preset-tonal-warning text-xs font-semibold gap-1">
+				<Info class="h-3.5 w-3.5" />
+				Low Fill
+			</span>
+		{:else if plan.status === 'overflow'}
+			<span class="badge preset-filled-error-500 text-xs font-semibold gap-1">
+				<AlertTriangle class="h-3.5 w-3.5" />
+				Overflow
+			</span>
+		{:else}
+			<span class="badge preset-tonal-surface text-xs">Empty</span>
+		{/if}
+	</div>
+
+	<!-- Photo-Faithful De'Longhi LatteCrema Carafe + Readout Grid -->
+	<div class="grid grid-cols-12 gap-3.5 items-center">
+		<!-- Animated SVG Carafe -->
+		<div class="{compact ? 'col-span-5' : 'col-span-5'} flex justify-center">
+			<svg
+				viewBox="0 0 210 296"
+				class="w-full max-w-[172px] h-auto select-none"
+				role="img"
+				aria-label="{plan.carafe.name} carafe gauge at {lineLabel} ({formatVolume(plan.targetMl, unit)})"
+			>
+				<defs>
+					<clipPath id="carafe-chamber-{plan.carafe.id}">
+						<path
+							d="M34 106 h104 v154 a16 16 0 0 1 -16 16 H50 a16 16 0 0 1 -16 -16 Z"
+						/>
+					</clipPath>
+					<linearGradient id="carafe-collar-{plan.carafe.id}" x1="0" y1="0" x2="1" y2="0">
+						<stop
+							offset="0%"
+							style="stop-color: {isHot ? 'var(--color-surface-800)' : 'var(--color-surface-200)'};"
+						/>
+						<stop
+							offset="35%"
+							style="stop-color: {isHot ? 'var(--color-surface-950)' : 'var(--color-surface-50)'};"
+						/>
+						<stop
+							offset="80%"
+							style="stop-color: {isHot ? 'var(--color-surface-900)' : 'var(--color-surface-100)'};"
+						/>
+						<stop
+							offset="100%"
+							style="stop-color: {isHot ? 'var(--color-surface-700)' : 'var(--color-surface-300)'};"
+						/>
+					</linearGradient>
+					<linearGradient id="spout-steel-{plan.carafe.id}" x1="0" y1="0" x2="1" y2="0">
+						<stop offset="0%" style="stop-color: var(--color-surface-500);" />
+						<stop offset="45%" style="stop-color: var(--color-surface-100);" />
+						<stop offset="100%" style="stop-color: var(--color-surface-600);" />
+					</linearGradient>
+				</defs>
+
+				<!-- Angled Milk Dispensing Spout (Right Side, Matching Photo) -->
+				<g>
+					<!-- Upper elbow joint -->
+					<path
+						d="M138 72 L166 84 C171 86 173 91 171 96 L166 110 L148 103 L152 93 L138 87 Z"
+						style="fill: {isHot ? 'var(--color-surface-900)' : 'var(--color-surface-100)'}; stroke: {isHot ? 'var(--color-surface-600)' : 'var(--color-surface-300)'};"
+						stroke-width="1.5"
+					/>
+					{#if !isHot}
+						<!-- Cool carafe white spout adjustment finger-tab -->
+						<path
+							d="M167 99 L186 93 C188 92.5 189 95 187 96.5 L166 105 Z"
+							style="fill: var(--color-surface-100); stroke: var(--color-surface-300);"
+							stroke-width="1"
+						/>
+					{/if}
+					<!-- Brushed steel lower nozzle -->
+					<path
+						d="M153 105 L169 111 L184 152 C185 155 182 158 179 159 L170 162 C167 163 164 161 163 158 Z"
+						fill="url(#spout-steel-{plan.carafe.id})"
+						style="stroke: var(--color-surface-500);"
+						stroke-width="1.2"
+					/>
+					<!-- Spout tip cap -->
+					<line
+						x1="165"
+						y1="158"
+						x2="182"
+						y2="152"
+						style="stroke: var(--color-surface-900);"
+						stroke-width="3"
+						stroke-linecap="round"
+					/>
+				</g>
+
+				<!-- Top Froth Dial Knob -->
+				<rect
+					x="60"
+					y="10"
+					width="52"
+					height="18"
+					rx="5"
+					style="fill: {isHot ? 'var(--color-surface-900)' : 'var(--color-surface-100)'}; stroke: {isHot ? 'var(--color-surface-600)' : 'var(--color-secondary-400)'};"
+					stroke-width="1.5"
+				/>
+				<!-- Dial accent band -->
+				<line
+					x1="76"
+					y1="15"
+					x2="96"
+					y2="15"
+					style="stroke: {isHot ? 'var(--color-primary-500)' : 'var(--color-secondary-500)'};"
+					stroke-width="2.5"
+					stroke-linecap="round"
+				/>
+
+				<!-- Upper Lid Cap -->
+				<path
+					d="M42 28 h88 a10 10 0 0 1 10 10 v18 H32 V38 a10 10 0 0 1 10 -10 z"
+					style="fill: {isHot ? 'var(--color-surface-900)' : 'var(--color-surface-100)'}; stroke: {isHot ? 'var(--color-surface-600)' : 'var(--color-secondary-400)'};"
+					stroke-width="1.8"
+				/>
+
+				<!-- Clear Lower Carafe Body Shell -->
+				<path
+					d="M32 56 h108 v204 a18 18 0 0 1 -18 18 H50 a18 18 0 0 1 -18 -18 Z"
+					style="fill: var(--color-surface-200-800); fill-opacity: 0.2; stroke: var(--color-surface-400-600);"
+					stroke-width="2"
+				/>
+
+				<!-- Center White Vertical Milk Intake Straw -->
+				<rect
+					x="81"
+					y="106"
+					width="10"
+					height="164"
+					rx="3"
+					style="fill: var(--color-surface-100); fill-opacity: 0.6; stroke: var(--color-surface-400-600); stroke-opacity: 0.4;"
+					stroke-width="1"
+				/>
+				{#if !isHot}
+					<!-- Cool carafe tapered white straw connector cone -->
+					<path
+						d="M72 106 h28 l-5 14 h-18 z"
+						style="fill: var(--color-surface-100); stroke: var(--color-surface-300);"
+						stroke-width="1"
+					/>
+				{/if}
+
+				<!-- Clipped Liquid Fill -->
+				<g clip-path="url(#carafe-chamber-{plan.carafe.id})">
+					{#if plan.targetMl > 0}
+						<!-- Optional Safety Buffer Top Layer -->
+						{#if plan.bufferMl > 0}
+							<rect
+								x="34"
+								y={liquidTopY}
+								width="104"
+								height={liquidHeight}
+								class="transition-all duration-500 ease-out"
+								style="fill: {plan.status === 'overflow'
+									? 'var(--color-error-400)'
+									: isHot
+										? 'var(--color-primary-300)'
+										: 'var(--color-secondary-300)'}; fill-opacity: 0.45;"
+							/>
+						{/if}
+
+						<!-- Stacked Drink Segments -->
+						{#each stackedSegments as seg (seg.id)}
+							<rect
+								x="34"
+								y={seg.y}
+								width="104"
+								height={seg.height}
+								class="transition-all duration-500 ease-out"
+								style="fill: {plan.status === 'overflow'
+									? 'var(--color-error-500)'
+									: isHot
+										? 'var(--color-primary-400)'
+										: 'var(--color-secondary-400)'}; fill-opacity: {segmentOpacities[
+									seg.colorIndex
+								]};"
+							/>
+							{#if seg.height > 12}
+								<line
+									x1="34"
+									y1={seg.y}
+									x2="138"
+									y2={seg.y}
+									style="stroke: var(--color-surface-50-950); stroke-opacity: 0.35;"
+									stroke-width="1"
+								/>
+							{/if}
+						{/each}
+
+						<!-- Creamy Meniscus Surface -->
+						<ellipse
+							cx="86"
+							cy={liquidTopY}
+							rx="52"
+							ry="3.5"
+							class="transition-all duration-500 ease-out"
+							style="fill: {plan.status === 'overflow'
+								? 'var(--color-error-200)'
+								: isHot
+									? 'var(--color-primary-100)'
+									: 'var(--color-secondary-100)'}; fill-opacity: 0.9;"
+						/>
+					{/if}
+				</g>
+
+				<!-- Glossy Collar ("LatteCrema HOT / COOL") -->
+				<rect
+					x="32"
+					y="56"
+					width="108"
+					height="50"
+					rx="2"
+					fill="url(#carafe-collar-{plan.carafe.id})"
+					style="stroke: {isHot ? 'var(--color-surface-600)' : 'var(--color-secondary-400)'};"
+					stroke-width="1.4"
+				/>
+				<!-- Left-side collar grip ribs (like real carafe) -->
+				{#each [82, 87, 92, 97] as ribY (ribY)}
+					<line
+						x1="36"
+						y1={ribY}
+						x2="45"
+						y2={ribY}
+						style="stroke: {isHot ? 'var(--color-surface-500)' : 'var(--color-surface-400)'};"
+						stroke-width="1.8"
+						stroke-linecap="round"
+					/>
+				{/each}
+				<!-- Collar Branding Text -->
+				<text
+					x="86"
+					y="78"
+					text-anchor="middle"
+					font-size="11"
+					font-weight="700"
+					letter-spacing="-0.2"
+					style="fill: {isHot ? 'var(--color-surface-100)' : 'var(--color-surface-900)'};"
+				>
+					LatteCrema
+				</text>
+				<text
+					x="86"
+					y="92"
+					text-anchor="middle"
+					font-size="8.5"
+					font-weight="800"
+					letter-spacing="1.4"
+					style="fill: {isHot ? 'var(--color-primary-400)' : 'var(--color-secondary-600)'};"
+				>
+					{isHot ? 'HOT' : 'COOL'}
+				</text>
+
+				<!-- Authentic Centered Front Scale: — 1 —  through  — 5 —  and  — MAX — -->
+				{#each sortedNotches as notch, i (notch)}
+					{@const y = mlToY(notch)}
+					{@const lineNum = i + 1}
+					{@const isActive = plan.targetMl > 0 && Math.abs(targetLineNum - lineNum) <= 0.35}
+					<g>
+						<line
+							x1="64"
+							y1={y}
+							x2="76"
+							y2={y}
+							style="stroke: {isActive
+								? 'var(--color-surface-950-50)'
+								: 'var(--color-surface-600-400)'}; stroke-opacity: {isActive ? 0.95 : 0.7};"
+							stroke-width={isActive ? 2 : 1.3}
+							stroke-linecap="round"
+						/>
+						<text
+							x="86"
+							y={y + 3.5}
+							text-anchor="middle"
+							font-size="10.5"
+							font-weight={isActive ? '800' : '600'}
+							class="tabular-nums"
+							style="fill: {isActive
+								? 'var(--color-surface-950-50)'
+								: 'var(--color-surface-700-300)'};"
+						>
+							{lineNum}
+						</text>
+						<line
+							x1="96"
+							y1={y}
+							x2="108"
+							y2={y}
+							style="stroke: {isActive
+								? 'var(--color-surface-950-50)'
+								: 'var(--color-surface-600-400)'}; stroke-opacity: {isActive ? 0.95 : 0.7};"
+							stroke-width={isActive ? 2 : 1.3}
+							stroke-linecap="round"
+						/>
+					</g>
+				{/each}
+
+				<!-- Centered — MAX — Line -->
+				<g>
+					<line
+						x1="56"
+						y1={MAX_Y}
+						x2="70"
+						y2={MAX_Y}
+						style="stroke: {plan.status === 'overflow'
+							? 'var(--color-error-500)'
+							: 'var(--color-surface-600-400)'};"
+						stroke-width={plan.status === 'overflow' ? 2 : 1.4}
+						stroke-linecap="round"
+					/>
+					<text
+						x="86"
+						y={MAX_Y + 3.5}
+						text-anchor="middle"
+						font-size="9.5"
+						font-weight="800"
+						letter-spacing="0.6"
+						style="fill: {plan.status === 'overflow'
+							? 'var(--color-error-500)'
+							: 'var(--color-surface-700-300)'};"
+					>
+						MAX
+					</text>
+					<line
+						x1="102"
+						y1={MAX_Y}
+						x2="116"
+						y2={MAX_Y}
+						style="stroke: {plan.status === 'overflow'
+							? 'var(--color-error-500)'
+							: 'var(--color-surface-600-400)'};"
+						stroke-width={plan.status === 'overflow' ? 2 : 1.4}
+						stroke-linecap="round"
+					/>
+				</g>
+
+				<!-- Subtle Left Glass Specular Highlight -->
+				<rect
+					x="40"
+					y="112"
+					width="6"
+					height="152"
+					rx="3"
+					style="fill: var(--color-surface-50); fill-opacity: 0.14;"
+				/>
+
+				<!-- Target Level Pointer Arrow (Right Outside Glass) -->
+				{#if plan.targetMl > 0 && plan.status !== 'overflow'}
+					<g class="transition-all duration-500 ease-out">
+						<polygon
+							points="142,{liquidTopY} 149,{liquidTopY - 4} 149,{liquidTopY + 4}"
+							style="fill: {isHot ? 'var(--color-primary-500)' : 'var(--color-secondary-500)'};"
+						/>
+						<text
+							x="153"
+							y={liquidTopY + 3.5}
+							font-size="9.5"
+							font-weight="800"
+							class="tabular-nums"
+							style="fill: {isHot ? 'var(--color-primary-500)' : 'var(--color-secondary-500)'};"
+						>
+							{lineLabel}
+						</text>
+					</g>
+				{/if}
+
+				<!-- Rounded Base Rim -->
+				<path
+					d="M44 278 h84"
+					style="stroke: var(--color-surface-400-600);"
+					stroke-width="3"
+					stroke-linecap="round"
+				/>
+			</svg>
+		</div>
+
+		<!-- Numeric Readout & Carafe Line Guidance -->
+		<div class="col-span-7 flex flex-col gap-2.5">
+			<div>
+				<p class="text-[11px] uppercase tracking-wider font-semibold text-surface-600-400">
+					Fill Carafe To
+				</p>
+				<div class="flex items-baseline gap-2 flex-wrap">
+					<span
+						class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums {plan.status === 'overflow'
+							? 'text-error-500'
+							: isHot
+								? 'text-primary-600-400'
+								: 'text-secondary-600-400'}"
+					>
+						{plan.targetMl > 0 ? lineLabel : formatVolume(0, unit)}
+					</span>
+					{#if plan.targetMl > 0}
+						<span class="text-sm font-bold text-surface-700-300 tabular-nums">
+							({formatVolume(plan.targetMl, unit)})
+						</span>
+					{/if}
+				</div>
+			</div>
+
+			{#if plan.rawMl > 0}
+				<div class="flex flex-wrap gap-1.5 text-xs tabular-nums">
+					<span class="badge preset-tonal-surface">
+						Drinks: {formatVolume(plan.rawMl, unit)}
+					</span>
+					{#if plan.bufferMl > 0}
+						<span class="badge preset-tonal-surface">
+							+ {formatVolume(plan.bufferMl, unit)} buffer
+						</span>
+					{/if}
+					{#if requiredDials.length > 0}
+						<span
+							class="badge font-semibold {isHot ? 'preset-tonal-primary' : 'preset-tonal-secondary'}"
+						>
+							Dial: {requiredDials.join(' / ')}
+						</span>
+					{/if}
+				</div>
+			{/if}
+
+			<p class="text-xs sm:text-sm text-surface-700-300 leading-snug">
+				{guidance}
+			</p>
+
+			{#if plan.status === 'below-min'}
+				<div class="rounded-lg preset-tonal-warning p-2.5 text-xs">
+					Pour at least to <strong>Line 1</strong> (<strong class="tabular-nums">{formatVolume(plan.carafe.minMl, unit)}</strong>) so the intake straw stays submerged.
+				</div>
+			{/if}
+		</div>
+	</div>
+
+	<!-- Official Magnifica Duo Milk & Storage Tip -->
+	<div
+		class="mt-3.5 pt-2.5 border-t border-surface-200-800/70 flex items-start gap-2 text-[11px] text-surface-600-400 leading-snug"
+	>
+		<Info class="h-3.5 w-3.5 shrink-0 mt-0.5 {isHot ? 'text-primary-500' : 'text-secondary-500'}" />
+		{#if isHot}
+			<p>
+				<strong class="text-surface-800-200">5°C Milk:</strong> Whole, semi-skimmed, skimmed, or Barista oat/soy/almond ·
+				<strong>Max 2 days</strong> fridge storage · never &gt;30 min out.
+			</p>
+		{:else}
+			<p>
+				<strong class="text-surface-800-200">Best Cold Foam (5°C):</strong> Use
+				<strong>Skimmed (&lt;0.5% fat)</strong> or <strong>Barista oat/soy/almond</strong> (avoid whole/2% dairy) ·
+				<strong>Max 1 day</strong> fridge storage.
+			</p>
+		{/if}
+	</div>
+
+	<!-- Overflow Multi-Batch Refill Split -->
+	{#if plan.status === 'overflow' && plan.batches.length > 0}
+		<div class="mt-4 pt-3.5 border-t border-error-500/30 space-y-2.5">
+			<div class="flex items-center justify-between gap-2">
+				<div class="flex items-center gap-1.5 text-error-500 font-semibold text-xs sm:text-sm">
+					<Layers class="h-4 w-4" />
+					<span>Split into {plan.batches.length} Carafe Batches</span>
+				</div>
+				<span class="text-xs text-surface-600-400 tabular-nums">
+					Over by {formatVolume(plan.overflowMl, unit)}
+				</span>
+			</div>
+
+			<div class="grid gap-2">
+				{#each plan.batches as batch (batch.batchNumber)}
+					<div
+						class="rounded-xl bg-surface-200-800/60 border border-surface-300-700/60 px-3 py-2 flex items-center justify-between gap-3"
+					>
+						<div class="min-w-0">
+							<p class="text-xs font-bold">
+								Batch {batch.batchNumber}
+								<span class="font-normal text-surface-600-400">
+									· {batch.items.map((it) => `${it.drinkName} (${it.size})`).join(', ')}
+								</span>
+							</p>
+						</div>
+						<span class="badge preset-filled-primary-500 text-xs font-bold tabular-nums shrink-0">
+							{formatCarafeLineLabel(batch.recommendedPourMl, plan.carafe)} · {formatVolume(batch.recommendedPourMl, unit)}
+						</span>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/if}
+</div>

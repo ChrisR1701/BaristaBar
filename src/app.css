@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@import "@skeletonlabs/skeleton";
+@import "@skeletonlabs/skeleton-svelte";
+@import "./lib/styles/theme-barista.css";
+
+@layer utilities {
+	.tabular-nums {
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+/* Prevent Chromium light-dark() color-mix transition freeze on dark/light toggle */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+	transition: none !important;
+}
+
+/* Crisp single-line select alignment across Chromium / WebKit / Gecko */
+select.select {
+	appearance: none;
+	-webkit-appearance: none;
+	display: inline-block;
+	white-space: nowrap;
+	padding-inline-start: 0.75rem;
+	padding-inline-end: 2rem;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a817c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.6rem center;
+	background-size: 0.9rem 0.9rem;
+}
+
+select.select::picker-icon {
+	display: none;
+}
+
+/* High-contrast SegmentedControl text for primary/secondary filled indicators in both Light & Dark modes */
+[data-scope="radio-group"][data-part="item-text"] {
+	color: var(--color-surface-950-50);
+}
+[data-scope="radio-group"][data-part="item-text"][data-state="checked"] {
+	color: var(--color-primary-contrast-500);
+}

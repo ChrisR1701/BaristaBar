@@ -1,0 +1,254 @@
+import { createDefaultState } from '$lib/data/defaults';
+import type { AppState, CarafeConfig, DrinkRecipe, DrinkSize } from '$lib/types/domain';
+import { DRINK_SIZES } from '$lib/types/domain';
+
+export const STORAGE_KEY = 'cremalab:state:v1';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isValidCarafe(value: unknown, expectedId: 'hot' | 'cool'): value is CarafeConfig {
+	if (!isRecord(value)) return false;
+	return (
+		value.id === expectedId &&
+		typeof value.name === 'string' &&
+		typeof value.lidLabel === 'string' &&
+		typeof value.maxMl === 'number' &&
+		value.maxMl > 0 &&
+		typeof value.minMl === 'number' &&
+		value.minMl >= 0 &&
+		typeof value.bufferMl === 'number' &&
+		value.bufferMl >= 0 &&
+		Array.isArray(value.notchesMl) &&
+		value.notchesMl.every((n) => typeof n === 'number' && n > 0) &&
+		typeof value.emptyWeightGrams === 'number' &&
+		value.emptyWeightGrams >= 0
+	);
+}
+
+function isValidDrink(value: unknown): value is DrinkRecipe {
+	if (!isRecord(value)) return false;
+	if (
+		typeof value.id !== 'string' ||
+		typeof value.name !== 'string' ||
+		(value.carafe !== 'hot' && value.carafe !== 'cool') ||
+		!DRINK_SIZES.includes(value.defaultSize as DrinkSize) ||
+		!isRecord(value.sizes)
+	) {
+		return false;
+	}
+
+	for (const size of DRINK_SIZES) {
+		const entry = value.sizes[size];
+		if (!isRecord(entry) || typeof entry.ml !== 'number' || entry.ml <= 0) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+export function validateAppState(candidate: unknown): {
+	ok: boolean;
+	state?: AppState;
+	error?: string;
+} {
+	if (!isRecord(candidate)) {
+		return { ok: false, error: 'Backup file does not contain a valid JSON object.' };
+	}
+
+	if (candidate.schemaVersion !== 1) {
+		return { ok: false, error: 'Unsupported backup schema version.' };
+	}
+
+	if (
+		!isRecord(candidate.carafes) ||
+		!isValidCarafe(candidate.carafes.hot, 'hot') ||
+		!isValidCarafe(candidate.carafes.cool, 'cool')
+	) {
+		return { ok: false, error: 'Backup is missing valid Hot & Cool carafe definitions.' };
+	}
+
+	if (
+		!Array.isArray(candidate.drinks) ||
+		candidate.drinks.length === 0 ||
+		!candidate.drinks.every(isValidDrink)
+	) {
+		return { ok: false, error: 'Backup contains invalid or empty drink recipes.' };
+	}
+
+	if (!Array.isArray(candidate.profiles) || candidate.profiles.length === 0) {
+		return { ok: false, error: 'Backup must include at least one profile.' };
+	}
+
+	if (!isRecord(candidate.settings)) {
+		return { ok: false, error: 'Backup is missing app settings.' };
+	}
+
+	const fallback = createDefaultState();
+
+	// Seamlessly upgrade legacy 2-notch [100, 200] / 280 ml default carafes to the real 1–5 + MAX scale
+	const upgradeCarafeIfLegacyDefault = (cfg: CarafeConfig, def: CarafeConfig): CarafeConfig => {
+		if (
+			cfg.maxMl === 280 &&
+			cfg.minMl === 40 &&
+			cfg.notchesMl.length === 2 &&
+			cfg.notchesMl[0] === 100 &&
+			cfg.notchesMl[1] === 200
+		) {
+			return {
+				...cfg,
+				maxMl: def.maxMl,
+				minMl: def.minMl,
+				notchesMl: [...def.notchesMl]
+			};
+		}
+		return cfg;
+	};
+
+	// Seamlessly upgrade untouched legacy defaults to official Magnifica Duo (ECAM33X.8Y) manual specs
+	const upgradeDrinksToManual = (drinks: DrinkRecipe[]): DrinkRecipe[] => {
+		const upgraded = drinks.map((d) => {
+			if ((d.id === 'flat-white' || d.id === 'iced-flat-white') && d.frothLevel === 'light' && !d.isCustom) {
+				return { ...d, frothLevel: 'creamy' as const };
+			}
+			return d;
+		});
+
+		const hasIcedCaffelatte = upgraded.some((d) => d.id === 'iced-caffelatte');
+		const legacyMacchiato = upgraded.find((d) => d.id === 'espresso-macchiato');
+		if (!hasIcedCaffelatte && legacyMacchiato) {
+			const macchiatoUntouched = Object.values(legacyMacchiato.sizes).every((s) => !s.calibrated);
+			const defaultIcedCaffelatte = fallback.drinks.find((d) => d.id === 'iced-caffelatte');
+			const filtered = macchiatoUntouched
+				? upgraded.filter((d) => d.id !== 'espresso-macchiato')
+				: upgraded;
+			if (defaultIcedCaffelatte) {
+				filtered.push(defaultIcedCaffelatte);
+			}
+			return filtered;
+		}
+		return upgraded;
+	};
+
+	const upgradeMaintenanceToManual = (
+		tasks: AppState['maintenanceTasks']
+	): AppState['maintenanceTasks'] => {
+		const fallbackById = new Map(fallback.maintenanceTasks.map((t) => [t.id, t]));
+		const upgraded = tasks.map((task) => {
+			if (task.id === 'cool-carafe-clean' && task.intervalDays === 3) {
+				const def = fallbackById.get('cool-carafe-clean')!;
+				return { ...task, name: def.name, intervalDays: def.intervalDays, notes: def.notes };
+			}
+			if (task.id === 'hot-carafe-clean' && task.intervalDays === 3) {
+				const def = fallbackById.get('hot-carafe-clean')!;
+				return { ...task, name: def.name, intervalDays: def.intervalDays, notes: def.notes };
+			}
+			return task;
+		});
+
+		// Add official 72h drip-tray & monthly water-tank tasks if upgrading from older 5-task default
+		const existingIds = new Set(upgraded.map((t) => t.id));
+		const looksLikeOldDefault =
+			existingIds.has('hot-carafe-clean') &&
+			existingIds.has('cool-carafe-clean') &&
+			existingIds.has('descale-cycle');
+
+		if (looksLikeOldDefault) {
+			for (const id of ['drip-tray-grounds', 'water-tank-clean']) {
+				const def = fallbackById.get(id);
+				if (def && !existingIds.has(id)) {
+					upgraded.push(def);
+				}
+			}
+		}
+		return upgraded;
+	};
+
+	const activeProfileId =
+		typeof candidate.activeProfileId === 'string' &&
+		candidate.profiles.some((p) => isRecord(p) && p.id === candidate.activeProfileId)
+			? candidate.activeProfileId
+			: (candidate.profiles[0] as { id: string }).id;
+
+	const hydrated: AppState = {
+		schemaVersion: 1,
+		carafes: {
+			hot: upgradeCarafeIfLegacyDefault(candidate.carafes.hot, fallback.carafes.hot),
+			cool: upgradeCarafeIfLegacyDefault(candidate.carafes.cool, fallback.carafes.cool)
+		},
+		drinks: upgradeDrinksToManual(candidate.drinks),
+		profiles: candidate.profiles as AppState['profiles'],
+		activeProfileId,
+		queue: Array.isArray(candidate.queue) ? (candidate.queue as AppState['queue']) : [],
+		calibrationLog: Array.isArray(candidate.calibrationLog)
+			? (candidate.calibrationLog as AppState['calibrationLog'])
+			: [],
+		maintenanceTasks: Array.isArray(candidate.maintenanceTasks)
+			? upgradeMaintenanceToManual(candidate.maintenanceTasks as AppState['maintenanceTasks'])
+			: fallback.maintenanceTasks,
+		totalBrewsLogged:
+			typeof candidate.totalBrewsLogged === 'number' && candidate.totalBrewsLogged >= 0
+				? candidate.totalBrewsLogged
+				: 0,
+		settings: {
+			unit: candidate.settings.unit === 'oz' ? 'oz' : 'ml',
+			themeMode: candidate.settings.themeMode === 'light' ? 'light' : 'dark',
+			includeBuffer:
+				typeof candidate.settings.includeBuffer === 'boolean'
+					? candidate.settings.includeBuffer
+					: true,
+			milkDensity:
+				typeof candidate.settings.milkDensity === 'number' && candidate.settings.milkDensity > 0
+					? candidate.settings.milkDensity
+					: 1.03
+		}
+	};
+
+	return { ok: true, state: hydrated };
+}
+
+export function loadAppState(): AppState {
+	if (typeof window === 'undefined') {
+		return createDefaultState();
+	}
+	try {
+		const raw = window.localStorage.getItem(STORAGE_KEY);
+		if (!raw) return createDefaultState();
+		const parsed = JSON.parse(raw);
+		const validated = validateAppState(parsed);
+		if (validated.ok && validated.state) {
+			return validated.state;
+		}
+		return createDefaultState();
+	} catch {
+		return createDefaultState();
+	}
+}
+
+export function saveAppState(state: AppState): void {
+	if (typeof window === 'undefined') return;
+	try {
+		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+	} catch {
+		// Ignore quota errors in private browsing
+	}
+}
+
+export function exportStateJson(state: AppState): string {
+	return JSON.stringify(state, null, 2);
+}
+
+export function parseAndValidateImportJson(rawJson: string): {
+	ok: boolean;
+	state?: AppState;
+	error?: string;
+} {
+	try {
+		const parsed = JSON.parse(rawJson);
+		return validateAppState(parsed);
+	} catch {
+		return { ok: false, error: 'Could not parse JSON file. Check file format and try again.' };
+	}
+}
