@@ -117,19 +117,19 @@
 				aria-label="Filter drinks by carafe"
 			>
 				<SegmentedControl.Control
-					class="bg-surface-100-900 border border-surface-200-800 p-1 rounded-xl w-full sm:w-auto"
+					class="grid grid-cols-3 sm:inline-flex bg-surface-100-900 border border-surface-200-800 p-1 rounded-xl w-full sm:w-auto"
 				>
 					<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-lg" />
-					<SegmentedControl.Item value="all" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
+					<SegmentedControl.Item value="all" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
 						<SegmentedControl.ItemText>All ({appStore.state.drinks.length})</SegmentedControl.ItemText>
 						<SegmentedControl.ItemHiddenInput />
 					</SegmentedControl.Item>
-					<SegmentedControl.Item value="hot" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
-						<SegmentedControl.ItemText>Hot (Black Lid)</SegmentedControl.ItemText>
+					<SegmentedControl.Item value="hot" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
+						<SegmentedControl.ItemText>Hot<span class="hidden sm:inline"> (Black Lid)</span></SegmentedControl.ItemText>
 						<SegmentedControl.ItemHiddenInput />
 					</SegmentedControl.Item>
-					<SegmentedControl.Item value="cool" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
-						<SegmentedControl.ItemText>Cool (White Lid)</SegmentedControl.ItemText>
+					<SegmentedControl.Item value="cool" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
+						<SegmentedControl.ItemText>Cool<span class="hidden sm:inline"> (White Lid)</span></SegmentedControl.ItemText>
 						<SegmentedControl.ItemHiddenInput />
 					</SegmentedControl.Item>
 				</SegmentedControl.Control>

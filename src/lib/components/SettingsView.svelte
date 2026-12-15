@@ -268,7 +268,7 @@
 						{#if editingProfileId === profile.id}
 							<form class="space-y-2.5" onsubmit={saveEditProfile}>
 								<div
-									class="grid grid-cols-10 gap-1"
+									class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"
 									role="radiogroup"
 									aria-label="Edit profile icon"
 								>
@@ -362,7 +362,7 @@
 
 			<form class="space-y-2.5" onsubmit={handleAddProfile}>
 				<div
-					class="grid grid-cols-10 gap-1"
+					class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"
 					role="radiogroup"
 					aria-label="Choose profile icon"
 				>
@@ -400,7 +400,7 @@
 			<h3 class="font-bold text-base">Preferences &amp; Offline Backup</h3>
 
 			<div class="space-y-3">
-				<div class="flex items-center justify-between gap-3">
+				<div class="flex items-center justify-between gap-2 flex-wrap">
 					<span class="text-xs font-semibold">Appearance</span>
 					<SegmentedControl
 						value={appStore.state.settings.themeMode}

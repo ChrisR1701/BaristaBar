@@ -509,7 +509,7 @@
 		</div>
 
 		<!-- Numeric Readout & Carafe Line Guidance -->
-		<div class="col-span-7 flex flex-col gap-2.5">
+		<div class="col-span-7 flex flex-col gap-2.5 min-w-0">
 			<div>
 				<p class="text-[11px] uppercase tracking-wider font-semibold text-surface-600-400">
 					Fill Carafe To

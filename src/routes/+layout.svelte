@@ -1,8 +1,19 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { AppBar, Menu, Portal, Toast } from '@skeletonlabs/skeleton-svelte';
-	import { Check, ChevronDown, Coffee, Download, Moon, Sun } from 'lucide-svelte';
+	import { AppBar, Menu, Navigation, Portal, Toast } from '@skeletonlabs/skeleton-svelte';
+	import {
+		BookOpen,
+		Check,
+		ChevronDown,
+		Coffee,
+		Download,
+		Moon,
+		Scale,
+		Settings,
+		Sun,
+		Wrench
+	} from 'lucide-svelte';
 	import ProfileIcon from '$lib/components/ProfileIcon.svelte';
 	import { appStore, toaster } from '$lib/stores/appState.svelte';
 
@@ -38,38 +49,49 @@
 			appStore.notify('App installed', 'BaristaBar is now ready on your home screen.', 'success');
 		}
 	}
+
+	function selectTab(tab: typeof appStore.activeTab) {
+		appStore.activeTab = tab;
+		if (typeof window !== 'undefined') {
+			window.scrollTo({ top: 0, behavior: 'instant' });
+		}
+	}
 </script>
 
-<div class="min-h-screen flex flex-col bg-surface-50-950 text-surface-950-50">
+<div class="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col bg-surface-50-950 text-surface-950-50">
+	<!-- Top App Bar -->
 	<AppBar
-		class="sticky top-0 z-30 border-b border-surface-200-800 bg-surface-50-950/90 backdrop-blur-md"
+		class="sticky top-0 z-30 p-0 border-b border-surface-200-800 bg-surface-50-950/90 backdrop-blur-md"
 	>
-		<AppBar.Toolbar class="mx-auto max-w-7xl px-4 py-2.5 flex items-center justify-between gap-3">
-			<AppBar.Lead class="flex items-center gap-3 min-w-0">
+		<AppBar.Toolbar
+			class="mx-auto w-full max-w-7xl px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0"
+		>
+			<AppBar.Lead class="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink">
 				<div
-					class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl preset-filled-primary-500 shadow-sm"
+					class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl preset-filled-primary-500 shadow-sm"
 				>
 					<Coffee class="h-5 w-5" />
 				</div>
 				<div class="min-w-0">
-					<div class="flex items-center gap-2">
-						<span class="font-bold text-base sm:text-lg tracking-tight truncate">BaristaBar</span>
-					</div>
-					<p class="text-xs text-surface-600-400 truncate hidden xs:block sm:block">
+					<span class="block font-bold text-base sm:text-lg tracking-tight truncate">BaristaBar</span>
+					<p class="text-xs text-surface-600-400 truncate hidden sm:block">
 						Hot &amp; Cool Carafe Assistant
 					</p>
 				</div>
 			</AppBar.Lead>
 
-			<AppBar.Trail class="flex items-center gap-2 sm:gap-3">
+			<AppBar.Trail class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
 				<!-- Profile Switcher (Skeleton Menu) -->
 				<Menu onSelect={(e) => appStore.setActiveProfile(e.value)}>
 					<Menu.Trigger
-						class="btn btn-sm bg-surface-100-900 border border-surface-200-800 text-surface-950-50 gap-1.5 h-8 px-2.5 text-xs font-semibold cursor-pointer"
+						class="btn btn-sm bg-surface-100-900 border border-surface-200-800 text-surface-950-50 gap-1.5 h-8 px-2 sm:px-2.5 text-xs font-semibold cursor-pointer"
 						aria-label="Active profile"
 					>
-						<ProfileIcon icon={appStore.activeProfile.avatarEmoji} class="h-3.5 w-3.5 text-primary-500 shrink-0" />
-						<span class="max-w-[110px] truncate">{appStore.activeProfile.name}</span>
+						<ProfileIcon
+							icon={appStore.activeProfile.avatarEmoji}
+							class="h-3.5 w-3.5 text-primary-500 shrink-0"
+						/>
+						<span class="max-w-[84px] sm:max-w-[120px] truncate">{appStore.activeProfile.name}</span>
 						<ChevronDown class="h-3.5 w-3.5 text-surface-500 shrink-0" />
 					</Menu.Trigger>
 					<Portal>
@@ -83,7 +105,10 @@
 										class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer text-surface-950-50 hover:bg-surface-200-800/70"
 									>
 										<Menu.ItemText class="flex items-center gap-2">
-											<ProfileIcon icon={profile.avatarEmoji} class="h-3.5 w-3.5 text-primary-500 shrink-0" />
+											<ProfileIcon
+												icon={profile.avatarEmoji}
+												class="h-3.5 w-3.5 text-primary-500 shrink-0"
+											/>
 											<span>{profile.name}</span>
 										</Menu.ItemText>
 										{#if profile.id === appStore.state.activeProfileId}
@@ -99,7 +124,7 @@
 				<!-- Theme Mode Toggle -->
 				<button
 					type="button"
-					class="btn-icon btn-icon-sm preset-tonal-surface border border-surface-200-800"
+					class="btn-icon btn-icon-sm preset-tonal-surface border border-surface-200-800 shrink-0"
 					onclick={() => appStore.toggleThemeMode()}
 					title={appStore.state.settings.themeMode === 'dark'
 						? 'Switch to Light mode'
@@ -116,7 +141,7 @@
 				{#if installPrompt}
 					<button
 						type="button"
-						class="btn btn-sm preset-filled-primary-500 hidden sm:inline-flex"
+						class="btn btn-sm preset-filled-primary-500 hidden sm:inline-flex shrink-0"
 						onclick={handleInstall}
 					>
 						<Download class="h-4 w-4" />
@@ -127,15 +152,103 @@
 		</AppBar.Toolbar>
 	</AppBar>
 
-	<main class="flex-1 mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
+	<!-- Main Content (padded above fixed bottom navigation bar) -->
+	<main class="flex-1 mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-6 pt-4 sm:pt-6 pb-24 sm:pb-28 min-w-0">
 		{@render children()}
 	</main>
 
-	<Toast.Group {toaster} class="z-50 p-4 gap-2">
+	<!-- Bottom Navigation Bar (Skeleton Navigation layout="bar") -->
+	<Navigation
+		layout="bar"
+		class="fixed bottom-0 inset-x-0 z-30 border-t border-surface-200-800 bg-surface-100-900/95 backdrop-blur-md px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]"
+	>
+		<Navigation.Menu class="mx-auto w-full max-w-2xl grid grid-cols-5 gap-1">
+			<Navigation.Trigger
+				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'brew'
+					? 'preset-tonal-primary text-primary-600-400 font-bold'
+					: 'text-surface-700-300'}"
+				onclick={() => selectTab('brew')}
+				aria-current={appStore.activeTab === 'brew' ? 'page' : undefined}
+			>
+				<span class="relative inline-flex">
+					<Coffee class="h-5 w-5" />
+					{#if appStore.carafeSummary.totalDrinks > 0}
+						<span
+							class="badge preset-filled-primary-500 text-[9px] font-bold px-1 py-0 leading-tight absolute -top-1.5 -right-2.5 tabular-nums"
+						>
+							{appStore.carafeSummary.totalDrinks}
+						</span>
+					{/if}
+				</span>
+				<Navigation.TriggerText class="text-[11px] leading-none">Brew</Navigation.TriggerText>
+			</Navigation.Trigger>
+
+			<Navigation.Trigger
+				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'recipes'
+					? 'preset-tonal-primary text-primary-600-400 font-bold'
+					: 'text-surface-700-300'}"
+				onclick={() => selectTab('recipes')}
+				aria-current={appStore.activeTab === 'recipes' ? 'page' : undefined}
+			>
+				<BookOpen class="h-5 w-5" />
+				<Navigation.TriggerText class="text-[11px] leading-none">Recipes</Navigation.TriggerText>
+			</Navigation.Trigger>
+
+			<Navigation.Trigger
+				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'calibrate'
+					? 'preset-tonal-primary text-primary-600-400 font-bold'
+					: 'text-surface-700-300'}"
+				onclick={() => selectTab('calibrate')}
+				aria-current={appStore.activeTab === 'calibrate' ? 'page' : undefined}
+			>
+				<Scale class="h-5 w-5" />
+				<Navigation.TriggerText class="text-[11px] leading-none">Calibrate</Navigation.TriggerText>
+			</Navigation.Trigger>
+
+			<Navigation.Trigger
+				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'care'
+					? 'preset-tonal-primary text-primary-600-400 font-bold'
+					: 'text-surface-700-300'}"
+				onclick={() => selectTab('care')}
+				aria-current={appStore.activeTab === 'care' ? 'page' : undefined}
+			>
+				<span class="relative inline-flex">
+					<Wrench class="h-5 w-5" />
+					{#if appStore.maintenanceAttention.overdue > 0}
+						<span
+							class="badge preset-filled-error-500 text-[9px] font-bold px-1 py-0 leading-tight absolute -top-1.5 -right-2.5 tabular-nums"
+						>
+							{appStore.maintenanceAttention.overdue}
+						</span>
+					{:else if appStore.maintenanceAttention.dueSoon > 0}
+						<span
+							class="badge preset-tonal-warning text-[9px] font-bold px-1 py-0 leading-tight absolute -top-1.5 -right-2.5 tabular-nums"
+						>
+							{appStore.maintenanceAttention.dueSoon}
+						</span>
+					{/if}
+				</span>
+				<Navigation.TriggerText class="text-[11px] leading-none">Care</Navigation.TriggerText>
+			</Navigation.Trigger>
+
+			<Navigation.Trigger
+				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'settings'
+					? 'preset-tonal-primary text-primary-600-400 font-bold'
+					: 'text-surface-700-300'}"
+				onclick={() => selectTab('settings')}
+				aria-current={appStore.activeTab === 'settings' ? 'page' : undefined}
+			>
+				<Settings class="h-5 w-5" />
+				<Navigation.TriggerText class="text-[11px] leading-none">Settings</Navigation.TriggerText>
+			</Navigation.Trigger>
+		</Navigation.Menu>
+	</Navigation>
+
+	<Toast.Group {toaster} class="z-50 p-3 sm:p-4 mb-20 gap-2">
 		{#snippet children(toast)}
 			<Toast
 				{toast}
-				class="card border border-surface-200-800 bg-surface-100-900 text-surface-950-50 shadow-xl px-4 py-3 min-w-[260px] max-w-sm"
+				class="card border border-surface-200-800 bg-surface-100-900 text-surface-950-50 shadow-xl px-4 py-3 min-w-[240px] max-w-[calc(100vw-2rem)] sm:max-w-sm"
 			>
 				<Toast.Message class="flex flex-col gap-0.5">
 					<Toast.Title class="font-semibold text-sm">{toast.title}</Toast.Title>
