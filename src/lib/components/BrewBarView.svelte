@@ -175,7 +175,7 @@
 		</div>
 
 		<!-- Drink Cards Grid -->
-		<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 			{#each filteredDrinks as drink (drink.id)}
 				{@const size = getSelectedSize(drink.id, drink.defaultSize)}
 				{@const effective = getEffectiveMilkMl(drink, size, appStore.activeProfile)}
@@ -184,141 +184,135 @@
 				{@const useLinesForDrink = canUseLines(drink.carafe)}
 
 				<article
-					class="card border border-surface-200-800 bg-surface-100-900/75 p-4 flex flex-col justify-between gap-3.5 hover:border-surface-400-600 transition-colors"
+					class="card border border-surface-200-800 bg-surface-100-900/75 p-2.5 sm:p-3 flex flex-col justify-between gap-2 hover:border-surface-400-600 transition-colors"
 				>
-					<!-- Top row -->
-					<div class="space-y-2.5">
-						<div class="flex items-start gap-3">
-							<div
-								class="rounded-xl bg-surface-200-800/45 border border-surface-200-800/70 p-1.5 flex items-center justify-center shrink-0"
-							>
-								<DrinkVisual {drink} {size} class="w-16 h-16 sm:w-20 sm:h-20" />
-							</div>
+					<!-- Visual + Header + Size selector -->
+					<div class="flex items-center gap-2.5">
+						<div
+							class="rounded-lg bg-surface-200-800/45 border border-surface-200-800/70 p-1 flex items-center justify-center shrink-0"
+						>
+							<DrinkVisual {drink} {size} class="w-14 h-14 sm:w-16 sm:h-16" />
+						</div>
 
-							<div class="min-w-0 flex-1 space-y-1.5">
-								<div class="flex items-start justify-between gap-1.5">
-									<div class="flex items-center gap-1.5 flex-wrap min-w-0">
-										<h3 class="font-bold text-base leading-snug">{drink.name}</h3>
+						<div class="min-w-0 flex-1 space-y-1.5">
+							<div class="flex items-start justify-between gap-1">
+								<div class="min-w-0">
+									<div class="flex items-center gap-1 flex-wrap">
+										<h3 class="font-bold text-sm leading-tight truncate">{drink.name}</h3>
 										{#if isDualCarafe}
 											<span
-												class="badge text-[10px] font-semibold gap-1 {drink.carafe === 'hot'
+												class="badge text-[9px] font-semibold px-1.5 py-0 gap-0.5 {drink.carafe === 'hot'
 													? 'preset-tonal-primary'
 													: 'preset-tonal-secondary'}"
 											>
 												{#if drink.carafe === 'hot'}
-													<Flame class="h-3 w-3" />
+													<Flame class="h-2.5 w-2.5" />
 													Hot
 												{:else}
-													<Snowflake class="h-3 w-3" />
+													<Snowflake class="h-2.5 w-2.5" />
 													Cool
 												{/if}
 											</span>
 										{/if}
 									</div>
-
-									<div class="flex items-center gap-1 shrink-0">
-										<button
-											type="button"
-											class="btn-icon btn-icon-xs preset-tonal-surface"
-											onclick={() => appStore.toggleFavorite(drink.id, size)}
-											title={isFav ? 'Remove from profile quick pours' : 'Pin to profile quick pours'}
-											aria-label="Toggle favorite"
-										>
-											<Star
-												class="h-3.5 w-3.5 {isFav ? 'text-primary-500 fill-primary-500' : 'text-surface-500'}"
-											/>
-										</button>
-										<button
-											type="button"
-											class="btn-icon btn-icon-xs preset-tonal-surface"
-											onclick={() => appStore.openCalibrationFor(drink.id, size)}
-											title="Calibrate this drink & size"
-											aria-label="Calibrate {drink.name} {size}"
-										>
-											<Scale class="h-3.5 w-3.5 text-surface-600-400" />
-										</button>
+									<div class="flex items-center gap-1 mt-0.5 flex-wrap text-[10px] text-surface-600-400">
+										{#if !isIntakeTube}
+											<span class="badge preset-tonal-surface text-[9px] font-bold px-1 py-0">
+												Dial {FROTH_DIAL_CODES[drink.frothLevel]}
+											</span>
+										{/if}
+										<span class="truncate">{FROTH_LABELS[drink.frothLevel].replace(/^(MIN|MED|MAX)\s—\s/, '')}</span>
+										{#if drink.iceGrams}
+											<span>· Ice</span>
+										{/if}
 									</div>
 								</div>
 
-								<div class="flex items-center gap-1.5 flex-wrap text-[11px] text-surface-600-400">
-									{#if !isIntakeTube}
-										<span class="badge preset-tonal-surface text-[10px] font-bold px-1.5 py-0">
-											Dial {FROTH_DIAL_CODES[drink.frothLevel]}
-										</span>
-									{/if}
-									<span>{FROTH_LABELS[drink.frothLevel].replace(/^(MIN|MED|MAX)\s—\s/, '')}</span>
-									{#if drink.iceGrams}
-										<span>· Ice</span>
-									{/if}
-									{#if drink.recommendedMugMl}
-										<span>· {drink.recommendedMugMl} ml</span>
-									{/if}
+								<div class="flex items-center gap-0.5 shrink-0">
+									<button
+										type="button"
+										class="btn-icon btn-icon-xs preset-tonal-surface"
+										onclick={() => appStore.toggleFavorite(drink.id, size)}
+										title={isFav ? 'Remove from profile quick pours' : 'Pin to profile quick pours'}
+										aria-label="Toggle favorite"
+									>
+										<Star
+											class="h-3 w-3 {isFav ? 'text-primary-500 fill-primary-500' : 'text-surface-500'}"
+										/>
+									</button>
+									<button
+										type="button"
+										class="btn-icon btn-icon-xs preset-tonal-surface"
+										onclick={() => appStore.openCalibrationFor(drink.id, size)}
+										title="Calibrate this drink & size"
+										aria-label="Calibrate {drink.name} {size}"
+									>
+										<Scale class="h-3 w-3 text-surface-600-400" />
+									</button>
 								</div>
 							</div>
-						</div>
 
-						<!-- Size selector using Skeleton SegmentedControl -->
-						<SegmentedControl
-							value={size}
-							onValueChange={(e) => {
-								if (e.value && DRINK_SIZES.includes(e.value as DrinkSize)) {
-									setSelectedSize(drink.id, e.value as DrinkSize);
-								}
-							}}
-							aria-label="{drink.name} size"
-						>
-							<SegmentedControl.Control
-								class="grid grid-cols-4 bg-surface-200-800/60 p-0.5 rounded-lg w-full"
+							<!-- Compact Size selector using Skeleton SegmentedControl -->
+							<SegmentedControl
+								value={size}
+								onValueChange={(e) => {
+									if (e.value && DRINK_SIZES.includes(e.value as DrinkSize)) {
+										setSelectedSize(drink.id, e.value as DrinkSize);
+									}
+								}}
+								aria-label="{drink.name} size"
 							>
-								<SegmentedControl.Indicator
-									class="{isHot ? 'preset-filled-primary-500' : 'preset-filled-secondary-500'} rounded-md"
-								/>
-								{#each DRINK_SIZES as sz (sz)}
-									<SegmentedControl.Item
-										value={sz}
-										class="py-1 text-center text-xs font-bold cursor-pointer"
-									>
-										<SegmentedControl.ItemText>{sz}</SegmentedControl.ItemText>
-										<SegmentedControl.ItemHiddenInput />
-									</SegmentedControl.Item>
-								{/each}
-							</SegmentedControl.Control>
-						</SegmentedControl>
+								<SegmentedControl.Control
+									class="grid grid-cols-4 bg-surface-200-800/60 p-0.5 rounded-md w-full"
+								>
+									<SegmentedControl.Indicator
+										class="{isHot ? 'preset-filled-primary-500' : 'preset-filled-secondary-500'} rounded"
+									/>
+									{#each DRINK_SIZES as sz (sz)}
+										<SegmentedControl.Item
+											value={sz}
+											class="py-0.5 text-center text-[11px] font-bold cursor-pointer"
+										>
+											<SegmentedControl.ItemText>{sz}</SegmentedControl.ItemText>
+											<SegmentedControl.ItemHiddenInput />
+										</SegmentedControl.Item>
+									{/each}
+								</SegmentedControl.Control>
+							</SegmentedControl>
+						</div>
 					</div>
 
-					<!-- Bottom readout + Add button -->
-					<div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-200-800/70">
-						<div>
-							<div class="flex items-center gap-1.5 flex-wrap">
-								<span class="text-lg font-extrabold tabular-nums">
-									{formatAmount(effective.ml, drink.carafe)}
-								</span>
-								{#if effective.isProfileOverride}
-									<span class="badge preset-tonal-tertiary text-[10px] font-semibold">Custom</span>
-								{:else if effective.calibrated}
-									<span class="badge preset-tonal-success text-[10px] font-semibold gap-0.5">
-										<Check class="h-2.5 w-2.5" />
-										Calibrated
-									</span>
-								{:else}
-									<span class="badge preset-tonal-warning text-[10px] font-semibold">Est.</span>
-								{/if}
-							</div>
+					<!-- Compact Bottom readout + Add button -->
+					<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-surface-200-800/70">
+						<div class="flex items-center gap-1.5 flex-wrap min-w-0">
+							<span class="text-sm sm:text-base font-extrabold tabular-nums">
+								{formatAmount(effective.ml, drink.carafe)}
+							</span>
 							{#if useLinesForDrink}
-								<span class="text-[11px] text-surface-500 tabular-nums">
-									~{formatVolume(effective.ml, unit)}
+								<span class="text-[10px] text-surface-500 tabular-nums">
+									(~{formatVolume(effective.ml, unit)})
 								</span>
+							{/if}
+							{#if effective.isProfileOverride}
+								<span class="badge preset-tonal-tertiary text-[9px] font-semibold px-1.5 py-0">Custom</span>
+							{:else if effective.calibrated}
+								<span class="badge preset-tonal-success text-[9px] font-semibold px-1.5 py-0 gap-0.5">
+									<Check class="h-2.5 w-2.5" />
+									Cal.
+								</span>
+							{:else}
+								<span class="badge preset-tonal-warning text-[9px] font-semibold px-1.5 py-0">Est.</span>
 							{/if}
 						</div>
 
 						<button
 							type="button"
-							class="btn btn-sm font-semibold {isHot
+							class="btn btn-xs px-2.5 py-1 text-xs font-semibold shrink-0 {isHot
 								? 'preset-filled-primary-500'
 								: 'preset-filled-secondary-500'}"
 							onclick={() => appStore.addToQueue(drink.id, size)}
 						>
-							<Plus class="h-4 w-4" />
+							<Plus class="h-3.5 w-3.5" />
 							<span>Add</span>
 						</button>
 					</div>

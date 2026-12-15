@@ -769,7 +769,7 @@
 			</div>
 
 			<!-- Drink Selection Grid -->
-			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 				{#each visibleSetupDrinks as drink (drink.id)}
 					{@const pinnedSize = selectedMap[drink.id]}
 					{@const isPinned = pinnedSize !== undefined}
@@ -777,7 +777,7 @@
 					{@const isHot = activeMilkSystem !== 'dual-carafe' || drink.carafe === 'hot'}
 
 					<div
-						class="card border p-3.5 space-y-2.5 transition-all {isPinned
+						class="card border p-2.5 space-y-2 transition-all {isPinned
 							? isHot
 								? 'border-primary-500 bg-primary-500/10 ring-1 ring-primary-500/40'
 								: 'border-secondary-500 bg-secondary-500/10 ring-1 ring-secondary-500/40'
@@ -785,21 +785,21 @@
 					>
 						<button
 							type="button"
-							class="w-full flex items-center justify-between gap-2.5 text-left cursor-pointer"
+							class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
 							onclick={() => toggleDrinkFavorite(drink.id)}
 						>
-							<div class="flex items-center gap-2.5 min-w-0">
+							<div class="flex items-center gap-2 min-w-0">
 								<div
-									class="rounded-lg bg-surface-200-800/45 border border-surface-200-800/70 p-1 flex items-center justify-center shrink-0"
+									class="rounded-lg bg-surface-200-800/45 border border-surface-200-800/70 p-0.5 flex items-center justify-center shrink-0"
 								>
-									<DrinkVisual {drink} size={displaySize} showSizeTags={false} class="w-12 h-12 sm:w-14 sm:h-14" />
+									<DrinkVisual {drink} size={displaySize} showSizeTags={false} class="w-11 h-11 sm:w-12 sm:h-12" />
 								</div>
 								<div class="min-w-0">
 									<div class="flex items-center gap-1.5 flex-wrap">
-										<span class="font-bold text-sm">{drink.name}</span>
+										<span class="font-bold text-sm leading-tight">{drink.name}</span>
 										{#if activeMilkSystem === 'dual-carafe'}
 											<span
-												class="badge text-[10px] font-semibold gap-0.5 {drink.carafe === 'hot'
+												class="badge text-[9px] font-semibold px-1.5 py-0 gap-0.5 {drink.carafe === 'hot'
 													? 'preset-tonal-primary'
 													: 'preset-tonal-secondary'}"
 											>
@@ -813,7 +813,7 @@
 											</span>
 										{/if}
 									</div>
-									<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
+									<p class="text-[10px] text-surface-600-400 tabular-nums mt-0.5">
 										Size {displaySize} · {activeUseLines
 											? formatLineAmount(drink.sizes[displaySize].ml, activeCarafes[drink.carafe])
 											: `~${formatVolume(drink.sizes[displaySize].ml, unit)}`} milk
@@ -822,14 +822,14 @@
 							</div>
 
 							<span
-								class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors {isPinned
+								class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors {isPinned
 									? isHot
 										? 'preset-filled-primary-500 border-primary-500'
 										: 'preset-filled-secondary-500 border-secondary-500'
 									: 'border-surface-300-700 bg-surface-50-950'}"
 							>
 								{#if isPinned}
-									<Check class="h-3.5 w-3.5" />
+									<Check class="h-3 w-3" />
 								{/if}
 							</span>
 						</button>
@@ -839,7 +839,7 @@
 								{#each DRINK_SIZES as sz (sz)}
 									<button
 										type="button"
-										class="rounded-md py-1 text-[11px] font-bold cursor-pointer transition-colors {pinnedSize === sz
+										class="rounded py-0.5 text-[10px] font-bold cursor-pointer transition-colors {pinnedSize === sz
 											? isHot
 												? 'preset-filled-primary-500'
 												: 'preset-filled-secondary-500'
