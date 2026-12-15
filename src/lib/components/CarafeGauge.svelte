@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { AlertTriangle, CheckCircle2, Flame, Info, Layers, Snowflake } from 'lucide-svelte';
+	import { appStore } from '$lib/stores/appState.svelte';
 	import { FROTH_DIAL_CODES, type VolumeUnit } from '$lib/types/domain';
 	import {
 		describeNotchGuidance,
@@ -19,6 +20,25 @@
 	let { plan, unit, compact = false }: Props = $props();
 
 	const isHot = $derived(plan.carafe.id === 'hot');
+	const isDark = $derived(appStore.state.settings.themeMode === 'dark');
+	const maxColor = $derived(
+		plan.status === 'overflow'
+			? isDark
+				? 'var(--color-error-400)'
+				: 'var(--color-error-600)'
+			: isDark
+				? 'var(--color-surface-100)'
+				: 'var(--color-surface-900)'
+	);
+	const pointerColor = $derived(
+		isHot
+			? isDark
+				? 'var(--color-primary-400)'
+				: 'var(--color-primary-600)'
+			: isDark
+				? 'var(--color-secondary-400)'
+				: 'var(--color-secondary-600)'
+	);
 	const guidance = $derived(describeNotchGuidance(plan.targetMl, plan.carafe, unit));
 	const lineLabel = $derived(formatCarafeLineLabel(plan.targetMl, plan.carafe));
 	const targetLineNum = $derived(mlToCarafeLine(plan.targetMl, plan.carafe));
@@ -252,7 +272,7 @@
 				<!-- Clear Lower Carafe Body Shell -->
 				<path
 					d="M32 56 h108 v204 a18 18 0 0 1 -18 18 H50 a18 18 0 0 1 -18 -18 Z"
-					style="fill: var(--color-surface-200-800); fill-opacity: 0.2; stroke: var(--color-surface-400-600);"
+					style="fill: {isDark ? 'var(--color-surface-800)' : 'var(--color-surface-200)'}; fill-opacity: {isDark ? 0.35 : 0.25}; stroke: {isDark ? 'var(--color-surface-500)' : 'var(--color-surface-400)'};"
 					stroke-width="2"
 				/>
 
@@ -263,14 +283,14 @@
 					width="10"
 					height="164"
 					rx="3"
-					style="fill: var(--color-surface-100); fill-opacity: 0.6; stroke: var(--color-surface-400-600); stroke-opacity: 0.4;"
+					style="fill: var(--color-surface-100); fill-opacity: {isDark ? 0.22 : 0.5}; stroke: {isDark ? 'var(--color-surface-400)' : 'var(--color-surface-400)'}; stroke-opacity: 0.35;"
 					stroke-width="1"
 				/>
 				{#if !isHot}
 					<!-- Cool carafe tapered white straw connector cone -->
 					<path
 						d="M72 106 h28 l-5 14 h-18 z"
-						style="fill: var(--color-surface-100); stroke: var(--color-surface-300);"
+						style="fill: var(--color-surface-100); fill-opacity: {isDark ? 0.75 : 1}; stroke: var(--color-surface-300);"
 						stroke-width="1"
 					/>
 				{/if}
@@ -316,7 +336,7 @@
 									y1={seg.y}
 									x2="138"
 									y2={seg.y}
-									style="stroke: var(--color-surface-50-950); stroke-opacity: 0.35;"
+									style="stroke: {isDark ? 'var(--color-surface-950)' : 'var(--color-surface-50)'}; stroke-opacity: 0.35;"
 									stroke-width="1"
 								/>
 							{/if}
@@ -390,40 +410,57 @@
 					{@const y = mlToY(notch)}
 					{@const lineNum = i + 1}
 					{@const isActive = plan.targetMl > 0 && Math.abs(targetLineNum - lineNum) <= 0.35}
+					{@const tickStroke = isActive
+						? isDark
+							? 'var(--color-surface-50)'
+							: 'var(--color-surface-950)'
+						: isDark
+							? 'var(--color-surface-200)'
+							: 'var(--color-surface-700)'}
 					<g>
 						<line
-							x1="64"
+							x1="62"
 							y1={y}
-							x2="76"
+							x2="75"
 							y2={y}
-							style="stroke: {isActive
-								? 'var(--color-surface-950-50)'
-								: 'var(--color-surface-600-400)'}; stroke-opacity: {isActive ? 0.95 : 0.7};"
-							stroke-width={isActive ? 2 : 1.3}
+							style="stroke: {tickStroke}; stroke-opacity: {isActive ? 1 : 0.85};"
+							stroke-width={isActive ? 2 : 1.4}
 							stroke-linecap="round"
+						/>
+						<!-- High-contrast backing pill so numbers stay legible over dark glass, straw & bright milk fill -->
+						<rect
+							x="77.5"
+							y={y - 7}
+							width="17"
+							height="14"
+							rx="4"
+							style="fill: {isDark ? 'var(--color-surface-950)' : 'var(--color-surface-50)'}; fill-opacity: {isActive ? 0.94 : 0.84}; stroke: {isActive
+								? isHot
+									? 'var(--color-primary-400)'
+									: 'var(--color-secondary-400)'
+								: isDark
+									? 'var(--color-surface-700)'
+									: 'var(--color-surface-300)'};"
+							stroke-width={isActive ? 1.2 : 0.7}
 						/>
 						<text
 							x="86"
 							y={y + 3.5}
 							text-anchor="middle"
 							font-size="10.5"
-							font-weight={isActive ? '800' : '600'}
+							font-weight={isActive ? '800' : '700'}
 							class="tabular-nums"
-							style="fill: {isActive
-								? 'var(--color-surface-950-50)'
-								: 'var(--color-surface-700-300)'};"
+							style="fill: {isDark ? 'var(--color-surface-50)' : 'var(--color-surface-950)'};"
 						>
 							{lineNum}
 						</text>
 						<line
-							x1="96"
+							x1="97"
 							y1={y}
-							x2="108"
+							x2="110"
 							y2={y}
-							style="stroke: {isActive
-								? 'var(--color-surface-950-50)'
-								: 'var(--color-surface-600-400)'}; stroke-opacity: {isActive ? 0.95 : 0.7};"
-							stroke-width={isActive ? 2 : 1.3}
+							style="stroke: {tickStroke}; stroke-opacity: {isActive ? 1 : 0.85};"
+							stroke-width={isActive ? 2 : 1.4}
 							stroke-linecap="round"
 						/>
 					</g>
@@ -432,15 +469,26 @@
 				<!-- Centered — MAX — Line -->
 				<g>
 					<line
-						x1="56"
+						x1="54"
 						y1={MAX_Y}
-						x2="70"
+						x2="68"
 						y2={MAX_Y}
-						style="stroke: {plan.status === 'overflow'
-							? 'var(--color-error-500)'
-							: 'var(--color-surface-600-400)'};"
-						stroke-width={plan.status === 'overflow' ? 2 : 1.4}
+						style="stroke: {maxColor}; stroke-opacity: {plan.status === 'overflow' ? 1 : 0.85};"
+						stroke-width={plan.status === 'overflow' ? 2 : 1.5}
 						stroke-linecap="round"
+					/>
+					<rect
+						x="70"
+						y={MAX_Y - 7}
+						width="32"
+						height="14"
+						rx="4"
+						style="fill: {isDark ? 'var(--color-surface-950)' : 'var(--color-surface-50)'}; fill-opacity: 0.9; stroke: {plan.status === 'overflow'
+							? 'var(--color-error-500)'
+							: isDark
+								? 'var(--color-surface-700)'
+								: 'var(--color-surface-300)'};"
+						stroke-width={plan.status === 'overflow' ? 1.2 : 0.8}
 					/>
 					<text
 						x="86"
@@ -449,21 +497,17 @@
 						font-size="9.5"
 						font-weight="800"
 						letter-spacing="0.6"
-						style="fill: {plan.status === 'overflow'
-							? 'var(--color-error-500)'
-							: 'var(--color-surface-700-300)'};"
+						style="fill: {maxColor};"
 					>
 						MAX
 					</text>
 					<line
-						x1="102"
+						x1="104"
 						y1={MAX_Y}
-						x2="116"
+						x2="118"
 						y2={MAX_Y}
-						style="stroke: {plan.status === 'overflow'
-							? 'var(--color-error-500)'
-							: 'var(--color-surface-600-400)'};"
-						stroke-width={plan.status === 'overflow' ? 2 : 1.4}
+						style="stroke: {maxColor}; stroke-opacity: {plan.status === 'overflow' ? 1 : 0.85};"
+						stroke-width={plan.status === 'overflow' ? 2 : 1.5}
 						stroke-linecap="round"
 					/>
 				</g>
@@ -483,7 +527,7 @@
 					<g class="transition-all duration-500 ease-out">
 						<polygon
 							points="142,{liquidTopY} 149,{liquidTopY - 4} 149,{liquidTopY + 4}"
-							style="fill: {isHot ? 'var(--color-primary-500)' : 'var(--color-secondary-500)'};"
+							style="fill: {pointerColor};"
 						/>
 						<text
 							x="153"
@@ -491,7 +535,7 @@
 							font-size="9.5"
 							font-weight="800"
 							class="tabular-nums"
-							style="fill: {isHot ? 'var(--color-primary-500)' : 'var(--color-secondary-500)'};"
+							style="fill: {pointerColor};"
 						>
 							{lineLabel}
 						</text>
@@ -501,7 +545,7 @@
 				<!-- Rounded Base Rim -->
 				<path
 					d="M44 278 h84"
-					style="stroke: var(--color-surface-400-600);"
+					style="stroke: {isDark ? 'var(--color-surface-500)' : 'var(--color-surface-400)'};"
 					stroke-width="3"
 					stroke-linecap="round"
 				/>
