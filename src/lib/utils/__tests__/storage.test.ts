@@ -48,4 +48,22 @@ describe('storage serialization & backup validation', () => {
 		expect(hotClean?.intervalDays).toBe(2);
 		expect(dripTray?.intervalDays).toBe(3);
 	});
+
+	it('imports legacy backups containing emptyWeightGrams and lacking grinder/onboarding state', () => {
+		const fresh = createDefaultState('2026-12-15T00:00:00Z');
+		expect(fresh.onboardingCompleted).toBe(false);
+
+		const legacyObj = JSON.parse(exportStateJson(fresh));
+		legacyObj.carafes.hot.emptyWeightGrams = 225;
+		legacyObj.carafes.cool.emptyWeightGrams = 220;
+		delete legacyObj.grinder;
+		delete legacyObj.onboardingCompleted;
+
+		const parsed = parseAndValidateImportJson(JSON.stringify(legacyObj));
+		expect(parsed.ok).toBe(true);
+		expect('emptyWeightGrams' in (parsed.state?.carafes.hot ?? {})).toBe(false);
+		expect(parsed.state?.grinder.beans.length).toBeGreaterThan(0);
+		expect(parsed.state?.grinder.activeBeanId).toBe(parsed.state?.grinder.beans[0].id);
+		expect(parsed.state?.onboardingCompleted).toBe(true);
+	});
 });

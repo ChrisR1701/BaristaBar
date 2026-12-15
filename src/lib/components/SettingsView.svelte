@@ -9,6 +9,7 @@
 		Plus,
 		RotateCcw,
 		Snowflake,
+		Sparkles,
 		Trash2,
 		Upload,
 		Users,
@@ -45,7 +46,7 @@
 			.sort((a, b) => a - b);
 	}
 
-	function updateCarafeField(id: CarafeId, field: 'maxMl' | 'minMl' | 'bufferMl' | 'emptyWeightGrams', raw: string) {
+	function updateCarafeField(id: CarafeId, field: 'maxMl' | 'minMl' | 'bufferMl', raw: string) {
 		const num = Math.round(Number(raw));
 		if (!Number.isFinite(num) || num < 0) return;
 		if (field === 'maxMl' && num < 50) return;
@@ -157,11 +158,11 @@
 					</div>
 					<div>
 						<h3 class="font-bold text-base">{cfg.name}</h3>
-						<p class="text-xs text-surface-600-400">{cfg.lidLabel} · Geometry &amp; Tare Weight</p>
+						<p class="text-xs text-surface-600-400">{cfg.lidLabel} · Geometry &amp; Carafe Lines</p>
 					</div>
 				</div>
 
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 					<label class="label space-y-1">
 						<span class="label-text text-xs font-semibold">MAX Capacity (ml)</span>
 						<input
@@ -195,18 +196,6 @@
 							class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
 							value={cfg.bufferMl}
 							onchange={(e) => updateCarafeField(cid, 'bufferMl', e.currentTarget.value)}
-						/>
-					</label>
-
-					<label class="label space-y-1">
-						<span class="label-text text-xs font-semibold">Empty Carafe Weight (g)</span>
-						<input
-							type="number"
-							min="0"
-							max="1000"
-							class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
-							value={cfg.emptyWeightGrams}
-							onchange={(e) => updateCarafeField(cid, 'emptyWeightGrams', e.currentTarget.value)}
 						/>
 					</label>
 				</div>
@@ -459,7 +448,7 @@
 
 			<hr class="hr border-surface-200-800" />
 
-			<div class="space-y-2.5">
+			<div class="space-y-3">
 				<div class="flex flex-wrap gap-2">
 					<button type="button" class="btn btn-sm preset-filled-primary-500 font-semibold" onclick={handleExport}>
 						<Download class="h-4 w-4" />
@@ -474,23 +463,42 @@
 
 					<button
 						type="button"
-						class="btn btn-sm preset-tonal-error ml-auto"
-						onclick={() => (resetDialogOpen = true)}
+						class="btn btn-sm preset-tonal-primary font-semibold"
+						onclick={() => appStore.openWelcomeSetup()}
 					>
-						<RotateCcw class="h-4 w-4" />
-						<span>Factory Reset</span>
+						<Sparkles class="h-4 w-4" />
+						<span>Run Setup Guide</span>
 					</button>
 				</div>
 
 				{#if importError}
 					<p class="text-xs font-semibold text-error-500">{importError}</p>
 				{/if}
+
+				<div
+					class="rounded-xl border border-error-500/30 bg-error-500/5 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+				>
+					<div class="space-y-0.5">
+						<p class="text-xs font-bold text-error-500">Reset Data</p>
+						<p class="text-[11px] text-surface-600-400 leading-snug">
+							Wipe all locally stored profiles, recipes, calibrations, beans, and care logs, then restart setup.
+						</p>
+					</div>
+					<button
+						type="button"
+						class="btn btn-sm preset-filled-error-500 font-semibold shrink-0 self-start sm:self-auto"
+						onclick={() => (resetDialogOpen = true)}
+					>
+						<RotateCcw class="h-4 w-4" />
+						<span>Reset All Data</span>
+					</button>
+				</div>
 			</div>
 		</section>
 	</div>
 </div>
 
-<!-- Factory Reset Confirmation Dialog -->
+<!-- Reset All Data Confirmation Dialog -->
 <Dialog
 	open={resetDialogOpen}
 	onOpenChange={(e) => {
@@ -506,15 +514,15 @@
 				<div class="flex items-start justify-between gap-2">
 					<div class="flex items-center gap-2 text-error-500">
 						<AlertTriangle class="h-5 w-5" />
-						<Dialog.Title class="text-lg font-bold">Reset All BaristaBar Data?</Dialog.Title>
+						<Dialog.Title class="text-lg font-bold">Wipe &amp; Reset All Data?</Dialog.Title>
 					</div>
 					<Dialog.CloseTrigger class="btn-icon btn-icon-sm preset-tonal-surface">
 						<X class="h-4 w-4" />
 					</Dialog.CloseTrigger>
 				</div>
 
-				<Dialog.Description class="text-sm text-surface-700-300">
-					This clears your saved calibrations, custom drinks, household profiles, and care logs, restoring factory default recipes and settings. Export a JSON backup first if you want to keep your measurements.
+				<Dialog.Description class="text-sm text-surface-700-300 leading-relaxed">
+					This permanently wipes all locally saved data — including your profiles, custom recipes, milk calibrations, bean library, grinder shot logs, and care schedules — and restarts the welcome setup. Export a JSON backup first if you want to keep your data.
 				</Dialog.Description>
 
 				<div class="flex justify-end gap-2 pt-2">
@@ -529,7 +537,7 @@
 							resetDialogOpen = false;
 						}}
 					>
-						Yes, Reset Everything
+						Yes, Wipe &amp; Reset
 					</button>
 				</div>
 			</Dialog.Content>

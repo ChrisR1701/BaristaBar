@@ -27,8 +27,7 @@ export function createDefaultCarafes(): Record<CarafeId, CarafeConfig> {
 			maxMl: 300,
 			minMl: 50,
 			bufferMl: 15,
-			notchesMl: [50, 100, 150, 200, 250],
-			emptyWeightGrams: 225
+			notchesMl: [50, 100, 150, 200, 250]
 		},
 		cool: {
 			id: 'cool',
@@ -37,8 +36,7 @@ export function createDefaultCarafes(): Record<CarafeId, CarafeConfig> {
 			maxMl: 300,
 			minMl: 50,
 			bufferMl: 15,
-			notchesMl: [50, 100, 150, 200, 250],
-			emptyWeightGrams: 220
+			notchesMl: [50, 100, 150, 200, 250]
 		}
 	};
 }
@@ -262,6 +260,27 @@ export function createDefaultMaintenanceTasks(nowIso = new Date().toISOString())
 	];
 }
 
+export function createDefaultGrinderState(nowIso = new Date().toISOString()): AppState['grinder'] {
+	return {
+		beans: [
+			{
+				id: 'default-house-beans',
+				name: 'House Espresso Beans',
+				roaster: '',
+				roastLevel: 'medium',
+				grinderSetting: 3.5,
+				aromaLevel: 3,
+				settlingBrewsRemaining: 0,
+				dialedIn: false,
+				notes: 'Default starting point for medium espresso beans. Pull a shot and diagnose to dial in.',
+				updatedAt: nowIso
+			}
+		],
+		activeBeanId: 'default-house-beans',
+		shotLog: []
+	};
+}
+
 export function createDefaultState(nowIso = new Date().toISOString()): AppState {
 	const profiles = createDefaultProfiles();
 	return {
@@ -274,6 +293,8 @@ export function createDefaultState(nowIso = new Date().toISOString()): AppState 
 		calibrationLog: [],
 		maintenanceTasks: createDefaultMaintenanceTasks(nowIso),
 		totalBrewsLogged: 0,
+		grinder: createDefaultGrinderState(nowIso),
+		onboardingCompleted: false,
 		settings: {
 			unit: 'ml',
 			themeMode: 'dark',

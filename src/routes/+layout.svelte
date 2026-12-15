@@ -15,6 +15,7 @@
 		Wrench
 	} from 'lucide-svelte';
 	import ProfileIcon from '$lib/components/ProfileIcon.svelte';
+	import WelcomeSetupView from '$lib/components/WelcomeSetupView.svelte';
 	import { appStore, toaster } from '$lib/stores/appState.svelte';
 
 	let { children } = $props();
@@ -58,6 +59,9 @@
 	}
 </script>
 
+{#if appStore.showWelcome}
+	<WelcomeSetupView />
+{:else}
 <div class="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col bg-surface-50-950 text-surface-950-50">
 	<!-- Top App Bar (extends cleanly behind iPhone Dynamic Island & status-bar blur fade) -->
 	<AppBar
@@ -243,23 +247,24 @@
 			</Navigation.Trigger>
 		</Navigation.Menu>
 	</Navigation>
-
-	<Toast.Group {toaster} class="z-50 p-3 sm:p-4 mb-20 gap-2">
-		{#snippet children(toast)}
-			<Toast
-				{toast}
-				class="card border border-surface-200-800 bg-surface-100-900 text-surface-950-50 shadow-xl px-4 py-3 min-w-[240px] max-w-[calc(100vw-2rem)] sm:max-w-sm"
-			>
-				<Toast.Message class="flex flex-col gap-0.5">
-					<Toast.Title class="font-semibold text-sm">{toast.title}</Toast.Title>
-					{#if toast.description}
-						<Toast.Description class="text-xs text-surface-600-400">
-							{toast.description}
-						</Toast.Description>
-					{/if}
-				</Toast.Message>
-				<Toast.CloseTrigger class="btn-icon btn-icon-xs preset-tonal ml-3" />
-			</Toast>
-		{/snippet}
-	</Toast.Group>
 </div>
+{/if}
+
+<Toast.Group {toaster} class="z-50 p-3 sm:p-4 mb-20 gap-2">
+	{#snippet children(toast)}
+		<Toast
+			{toast}
+			class="card border border-surface-200-800 bg-surface-100-900 text-surface-950-50 shadow-xl px-4 py-3 min-w-[240px] max-w-[calc(100vw-2rem)] sm:max-w-sm"
+		>
+			<Toast.Message class="flex flex-col gap-0.5">
+				<Toast.Title class="font-semibold text-sm">{toast.title}</Toast.Title>
+				{#if toast.description}
+					<Toast.Description class="text-xs text-surface-600-400">
+						{toast.description}
+					</Toast.Description>
+				{/if}
+			</Toast.Message>
+			<Toast.CloseTrigger class="btn-icon btn-icon-xs preset-tonal ml-3" />
+		</Toast>
+	{/snippet}
+</Toast.Group>

@@ -2,6 +2,7 @@ import { createToaster } from '@skeletonlabs/skeleton-svelte';
 import { createDefaultDrinks, createDefaultState } from '$lib/data/defaults';
 import type {
 	AppState,
+	BeanProfile,
 	CalibrationEntry,
 	CalibrationMergeMode,
 	CalibrationMethod,
@@ -9,15 +10,29 @@ import type {
 	CarafeId,
 	DrinkRecipe,
 	DrinkSize,
+	FavoritePreset,
+	GrinderShotEntry,
+	GrinderVerdict,
 	MaintenanceTask,
+	RoastLevel,
+	ShotCrema,
+	ShotFlowSpeed,
+	ShotPuck,
+	ShotTaste,
 	ThemeMode,
 	UserProfile,
 	VolumeUnit
 } from '$lib/types/domain';
 import { mergeCalibration } from '$lib/utils/calibration';
 import { calculateCarafePlans } from '$lib/utils/carafe';
+import {
+	clampGrinderSetting,
+	formatGrinderSetting,
+	GRINDER_SETTLING_BREWS
+} from '$lib/utils/grinder';
 import { countAttentionTasks } from '$lib/utils/maintenance';
 import {
+	clearAppState,
 	exportStateJson,
 	loadAppState,
 	parseAndValidateImportJson,
@@ -40,12 +55,23 @@ export const toaster = createToaster({
 class AppStore {
 	state = $state<AppState>(createDefaultState());
 	hydrated = $state(false);
+	welcomeReplayOpen = $state(false);
 	activeTab = $state<'brew' | 'recipes' | 'calibrate' | 'care' | 'settings'>('brew');
+	calibrateSubTab = $state<'milk' | 'grinder'>('milk');
 	calibrateTarget = $state<{ drinkId: string; size: DrinkSize } | null>(null);
+
+	showWelcome = $derived(
+		this.hydrated && (!this.state.onboardingCompleted || this.welcomeReplayOpen)
+	);
 
 	activeProfile = $derived<UserProfile>(
 		this.state.profiles.find((p) => p.id === this.state.activeProfileId) ??
 			this.state.profiles[0]
+	);
+
+	activeBean = $derived<BeanProfile>(
+		this.state.grinder.beans.find((b) => b.id === this.state.grinder.activeBeanId) ??
+			this.state.grinder.beans[0]
 	);
 
 	carafeSummary = $derived(
@@ -99,6 +125,7 @@ class AppStore {
 	// --- Navigation helpers ---
 	openCalibrationFor(drinkId: string, size: DrinkSize) {
 		this.calibrateTarget = { drinkId, size };
+		this.calibrateSubTab = 'milk';
 		this.activeTab = 'calibrate';
 	}
 
@@ -160,6 +187,12 @@ class AppStore {
 			) {
 				task.brewsSinceLast += totalCount;
 			}
+		}
+
+		// Also advance active bean's 3-brew grinder settling counter if active
+		const bean = this.activeBean;
+		if (bean && bean.settlingBrewsRemaining > 0) {
+			bean.settlingBrewsRemaining = Math.max(0, bean.settlingBrewsRemaining - totalCount);
 		}
 
 		this.state.totalBrewsLogged += totalCount;
@@ -248,6 +281,220 @@ class AppStore {
 			`Saved as ${updated.ml} ml (${updated.calibrationCount}× verified).`,
 			'success'
 		);
+	}
+
+	// --- Grinder Dial-In & Bean Library ---
+	setActiveBean(beanId: string) {
+		if (!this.state.grinder.beans.some((b) => b.id === beanId)) return;
+		this.state.grinder.activeBeanId = beanId;
+		this.persist();
+	}
+
+	upsertBean(input: {
+		id?: string;
+		name: string;
+		roaster: string;
+		roastLevel: RoastLevel;
+		grinderSetting: number;
+		aromaLevel: 1 | 2 | 3 | 4 | 5;
+		dialedIn?: boolean;
+		notes: string;
+	}) {
+		const cleanName = input.name.trim();
+		if (!cleanName) return;
+
+		const nowIso = new Date().toISOString();
+		const setting = clampGrinderSetting(input.grinderSetting);
+		const aroma = Math.min(5, Math.max(1, Math.round(input.aromaLevel))) as 1 | 2 | 3 | 4 | 5;
+		const idx = input.id ? this.state.grinder.beans.findIndex((b) => b.id === input.id) : -1;
+
+		if (idx >= 0) {
+			const existing = this.state.grinder.beans[idx];
+			const dialChanged = existing.grinderSetting !== setting;
+			this.state.grinder.beans[idx] = {
+				...existing,
+				name: cleanName,
+				roaster: input.roaster.trim(),
+				roastLevel: input.roastLevel,
+				grinderSetting: setting,
+				aromaLevel: aroma,
+				dialedIn: dialChanged ? false : (input.dialedIn ?? existing.dialedIn),
+				settlingBrewsRemaining: dialChanged ? GRINDER_SETTLING_BREWS : existing.settlingBrewsRemaining,
+				lastAdjustedFrom: dialChanged ? existing.grinderSetting : existing.lastAdjustedFrom,
+				lastAdjustedAt: dialChanged ? nowIso : existing.lastAdjustedAt,
+				notes: input.notes.trim(),
+				updatedAt: nowIso
+			};
+			this.notify('Bean updated', `${cleanName} saved at setting ${formatGrinderSetting(setting)}.`, 'success');
+		} else {
+			const newBean: BeanProfile = {
+				id: makeId('bean'),
+				name: cleanName,
+				roaster: input.roaster.trim(),
+				roastLevel: input.roastLevel,
+				grinderSetting: setting,
+				aromaLevel: aroma,
+				settlingBrewsRemaining: 0,
+				dialedIn: Boolean(input.dialedIn),
+				notes: input.notes.trim(),
+				updatedAt: nowIso
+			};
+			this.state.grinder.beans.unshift(newBean);
+			this.state.grinder.activeBeanId = newBean.id;
+			this.notify(
+				'Bean bag added',
+				`Active bean switched to ${cleanName} (setting ${formatGrinderSetting(setting)}).`,
+				'success'
+			);
+		}
+		this.persist();
+	}
+
+	deleteBean(beanId: string) {
+		if (this.state.grinder.beans.length <= 1) return;
+		const target = this.state.grinder.beans.find((b) => b.id === beanId);
+		if (!target) return;
+		this.state.grinder.beans = this.state.grinder.beans.filter((b) => b.id !== beanId);
+		if (this.state.grinder.activeBeanId === beanId) {
+			this.state.grinder.activeBeanId = this.state.grinder.beans[0].id;
+		}
+		this.persist();
+		this.notify('Bean removed', `${target.name} removed from your library.`, 'info');
+	}
+
+	adjustActiveBeanDial(newSetting: number, startSettling = true) {
+		const bean = this.activeBean;
+		if (!bean) return;
+		const clamped = clampGrinderSetting(newSetting);
+		if (clamped === bean.grinderSetting) return;
+		const prev = bean.grinderSetting;
+		const nowIso = new Date().toISOString();
+		bean.lastAdjustedFrom = prev;
+		bean.lastAdjustedAt = nowIso;
+		bean.grinderSetting = clamped;
+		bean.dialedIn = false;
+		bean.settlingBrewsRemaining = startSettling ? GRINDER_SETTLING_BREWS : 0;
+		bean.updatedAt = nowIso;
+		this.persist();
+		this.notify(
+			`Dial updated to ${formatGrinderSetting(clamped)}`,
+			startSettling
+				? `Pull ${GRINDER_SETTLING_BREWS} coffees so retained grounds clear before adjusting again.`
+				: `${bean.name} updated.`,
+			'info'
+		);
+	}
+
+	setActiveBeanAroma(aromaLevel: 1 | 2 | 3 | 4 | 5) {
+		const bean = this.activeBean;
+		if (!bean) return;
+		bean.aromaLevel = aromaLevel;
+		bean.updatedAt = new Date().toISOString();
+		this.persist();
+	}
+
+	recordSettlingBrew(count = 1) {
+		const bean = this.activeBean;
+		if (!bean || bean.settlingBrewsRemaining <= 0) return;
+		bean.settlingBrewsRemaining = Math.max(0, bean.settlingBrewsRemaining - count);
+		bean.updatedAt = new Date().toISOString();
+		this.persist();
+		if (bean.settlingBrewsRemaining === 0) {
+			this.notify(
+				'Grind settled!',
+				`${bean.name} at setting ${formatGrinderSetting(bean.grinderSetting)} is ready to evaluate.`,
+				'success'
+			);
+		}
+	}
+
+	clearSettlingBrews() {
+		const bean = this.activeBean;
+		if (!bean) return;
+		bean.settlingBrewsRemaining = 0;
+		bean.updatedAt = new Date().toISOString();
+		this.persist();
+	}
+
+	logGrinderShot(params: {
+		shotSeconds?: number;
+		flow: ShotFlowSpeed;
+		crema: ShotCrema;
+		taste: ShotTaste;
+		puck: ShotPuck;
+		verdict: GrinderVerdict;
+		recommendedSetting: number;
+		applyRecommended: boolean;
+		markDialedIn?: boolean;
+		notes?: string;
+	}) {
+		const bean = this.activeBean;
+		if (!bean) return;
+		const nowIso = new Date().toISOString();
+		const currentSetting = bean.grinderSetting;
+		const targetSetting = clampGrinderSetting(params.recommendedSetting);
+
+		const entry: GrinderShotEntry = {
+			id: makeId('shot'),
+			beanId: bean.id,
+			beanName: bean.name,
+			grinderSetting: currentSetting,
+			aromaLevel: bean.aromaLevel,
+			shotSeconds:
+				typeof params.shotSeconds === 'number' && params.shotSeconds > 0
+					? Math.round(params.shotSeconds * 10) / 10
+					: undefined,
+			flow: params.flow,
+			crema: params.crema,
+			taste: params.taste,
+			puck: params.puck,
+			verdict: params.verdict,
+			recommendedSetting: targetSetting,
+			timestamp: nowIso,
+			notes: params.notes?.trim() || undefined
+		};
+
+		this.state.grinder.shotLog.unshift(entry);
+		if (this.state.grinder.shotLog.length > 50) {
+			this.state.grinder.shotLog = this.state.grinder.shotLog.slice(0, 50);
+		}
+
+		if (params.applyRecommended && targetSetting !== currentSetting) {
+			bean.lastAdjustedFrom = currentSetting;
+			bean.lastAdjustedAt = nowIso;
+			bean.grinderSetting = targetSetting;
+			bean.dialedIn = false;
+			bean.settlingBrewsRemaining = GRINDER_SETTLING_BREWS;
+			bean.updatedAt = nowIso;
+			this.persist();
+			this.notify(
+				`Dial set to ${formatGrinderSetting(targetSetting)}`,
+				`Adjust while grinding, then pull ${GRINDER_SETTLING_BREWS} coffees before re-checking.`,
+				'success'
+			);
+			return;
+		}
+
+		if (params.markDialedIn) {
+			bean.dialedIn = true;
+			bean.settlingBrewsRemaining = 0;
+			bean.updatedAt = nowIso;
+			this.persist();
+			this.notify(
+				`${bean.name} dialed in!`,
+				`Saved sweet spot at setting ${formatGrinderSetting(currentSetting)} (aroma ${bean.aromaLevel}/5).`,
+				'success'
+			);
+			return;
+		}
+
+		// Logging a shot while settling counts as 1 settling brew
+		if (bean.settlingBrewsRemaining > 0) {
+			bean.settlingBrewsRemaining = Math.max(0, bean.settlingBrewsRemaining - 1);
+		}
+		bean.updatedAt = nowIso;
+		this.persist();
+		this.notify('Shot logged', `Recorded at setting ${formatGrinderSetting(currentSetting)}.`, 'info');
 	}
 
 	// --- Profiles ---
@@ -404,11 +651,76 @@ class AppStore {
 		return { ok: true };
 	}
 
-	resetAllData() {
-		this.state = createDefaultState();
-		this.applyThemeToDocument(this.state.settings.themeMode);
+	// --- First-Visit Welcome / Setup ---
+	openWelcomeSetup() {
+		this.welcomeReplayOpen = true;
+	}
+
+	skipOnboarding() {
+		this.state.onboardingCompleted = true;
+		this.welcomeReplayOpen = false;
 		this.persist();
-		this.notify('Factory reset complete', 'Restored default BaristaBar settings.', 'info');
+	}
+
+	completeOnboarding(input: {
+		profileName: string;
+		avatarEmoji: string;
+		themeMode: ThemeMode;
+		favorites: FavoritePreset[];
+		beanName: string;
+		beanRoaster: string;
+		roastLevel: RoastLevel;
+		grinderSetting: number;
+		aromaLevel: 1 | 2 | 3 | 4 | 5;
+	}) {
+		const profile = this.activeProfile;
+		if (profile) {
+			const cleanProfile = input.profileName.trim();
+			if (cleanProfile) {
+				profile.name = cleanProfile;
+			}
+			profile.avatarEmoji = input.avatarEmoji.trim() || 'user';
+			profile.favorites = input.favorites.map((f) => ({ drinkId: f.drinkId, size: f.size }));
+		}
+
+		this.state.settings.themeMode = input.themeMode;
+		this.applyThemeToDocument(input.themeMode);
+
+		const bean = this.activeBean;
+		if (bean) {
+			const nowIso = new Date().toISOString();
+			const cleanBean = input.beanName.trim();
+			if (cleanBean) {
+				bean.name = cleanBean;
+			}
+			bean.roaster = input.beanRoaster.trim();
+			bean.roastLevel = input.roastLevel;
+			bean.grinderSetting = clampGrinderSetting(input.grinderSetting);
+			bean.aromaLevel = Math.min(5, Math.max(1, Math.round(input.aromaLevel))) as 1 | 2 | 3 | 4 | 5;
+			bean.settlingBrewsRemaining = 0;
+			bean.updatedAt = nowIso;
+		}
+
+		this.state.onboardingCompleted = true;
+		this.welcomeReplayOpen = false;
+		this.activeTab = 'brew';
+		this.persist();
+		this.notify(
+			`Welcome, ${this.activeProfile.name}!`,
+			'Your profile, quick pours, and grinder starting point are ready.',
+			'success'
+		);
+	}
+
+	resetAllData() {
+		clearAppState();
+		this.state = createDefaultState();
+		this.welcomeReplayOpen = false;
+		this.activeTab = 'brew';
+		this.calibrateSubTab = 'milk';
+		this.calibrateTarget = null;
+		this.applyThemeToDocument(this.state.settings.themeMode);
+		this.notify('Data wiped & reset', 'All local data cleared. Starting fresh setup.', 'info');
 	}
 }
 

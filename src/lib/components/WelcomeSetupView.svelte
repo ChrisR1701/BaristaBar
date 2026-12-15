@@ -1,0 +1,608 @@
+<script lang="ts">
+	import { SegmentedControl } from '@skeletonlabs/skeleton-svelte';
+	import {
+		ArrowLeft,
+		ArrowRight,
+		Check,
+		Coffee,
+		Flame,
+		Gauge,
+		Minus,
+		Moon,
+		Plus,
+		Scale,
+		Snowflake,
+		Sparkles,
+		Star,
+		Sun,
+		Wrench
+	} from 'lucide-svelte';
+	import ProfileIcon, {
+		PROFILE_ICON_KEYS,
+		type ProfileIconKey
+	} from '$lib/components/ProfileIcon.svelte';
+	import { appStore } from '$lib/stores/appState.svelte';
+	import {
+		DRINK_SIZES,
+		ROAST_LEVEL_OPTIONS,
+		type DrinkSize,
+		type FavoritePreset,
+		type RoastLevel,
+		type ThemeMode
+	} from '$lib/types/domain';
+	import {
+		clampGrinderSetting,
+		formatGrinderSetting,
+		getRoastPreset,
+		GRINDER_MAX,
+		GRINDER_MIN
+	} from '$lib/utils/grinder';
+	import { formatVolume } from '$lib/utils/units';
+
+	const unit = $derived(appStore.state.settings.unit);
+
+	let step = $state<1 | 2 | 3>(1);
+
+	// Step 1: Profile & Appearance
+	let profileName = $state(
+		appStore.activeProfile.name === 'Home Barista' ? '' : appStore.activeProfile.name
+	);
+	let avatarIcon = $state<ProfileIconKey>(
+		(PROFILE_ICON_KEYS as readonly string[]).includes(appStore.activeProfile.avatarEmoji)
+			? (appStore.activeProfile.avatarEmoji as ProfileIconKey)
+			: 'coffee'
+	);
+	let themeMode = $state<ThemeMode>(appStore.state.settings.themeMode);
+
+	// Step 2: Favorite Quick Pours
+	let defaultSize = $state<DrinkSize>('M');
+	let selectedMap = $state<Record<string, DrinkSize>>(
+		Object.fromEntries(appStore.activeProfile.favorites.map((f) => [f.drinkId, f.size]))
+	);
+
+	const selectedFavorites = $derived<FavoritePreset[]>(
+		appStore.state.drinks
+			.filter((d) => selectedMap[d.id] !== undefined)
+			.map((d) => ({ drinkId: d.id, size: selectedMap[d.id] }))
+	);
+
+	function toggleDrinkFavorite(drinkId: string) {
+		if (selectedMap[drinkId]) {
+			const next = { ...selectedMap };
+			delete next[drinkId];
+			selectedMap = next;
+		} else {
+			selectedMap = { ...selectedMap, [drinkId]: defaultSize };
+		}
+	}
+
+	function setDrinkFavoriteSize(drinkId: string, size: DrinkSize) {
+		selectedMap = { ...selectedMap, [drinkId]: size };
+	}
+
+	function applyDefaultSizeToAll(size: DrinkSize) {
+		defaultSize = size;
+		const next: Record<string, DrinkSize> = {};
+		for (const key of Object.keys(selectedMap)) {
+			next[key] = size;
+		}
+		selectedMap = next;
+	}
+
+	// Step 3: Current Beans & Grinder Starting Point
+	let beanName = $state(
+		appStore.activeBean.name === 'House Espresso Beans' ? '' : appStore.activeBean.name
+	);
+	let beanRoaster = $state(appStore.activeBean.roaster);
+	let roastLevel = $state<RoastLevel>(appStore.activeBean.roastLevel);
+	let grinderSetting = $state<number>(appStore.activeBean.grinderSetting);
+	let aromaLevel = $state<1 | 2 | 3 | 4 | 5>(appStore.activeBean.aromaLevel);
+
+	const currentRoastPreset = $derived(getRoastPreset(roastLevel));
+	const dialStops = [1, 2, 3, 4, 5, 6, 7] as const;
+
+	function selectTheme(mode: ThemeMode) {
+		themeMode = mode;
+		appStore.applyThemeToDocument(mode);
+	}
+
+	function selectRoast(roast: RoastLevel) {
+		roastLevel = roast;
+		const preset = getRoastPreset(roast);
+		grinderSetting = preset.suggestedDial;
+		aromaLevel = preset.suggestedAroma;
+	}
+
+	function goNext() {
+		if (step < 3) {
+			step = (step + 1) as 1 | 2 | 3;
+			if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+	}
+
+	function goBack() {
+		if (step > 1) {
+			step = (step - 1) as 1 | 2 | 3;
+			if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+	}
+
+	function handleFinish() {
+		appStore.completeOnboarding({
+			profileName: profileName.trim() || 'Home Barista',
+			avatarEmoji: avatarIcon,
+			themeMode,
+			favorites: selectedFavorites,
+			beanName: beanName.trim() || 'House Espresso Beans',
+			beanRoaster,
+			roastLevel,
+			grinderSetting,
+			aromaLevel
+		});
+	}
+
+	function handleSkip() {
+		// Restore stored theme if the user toggled theme and then skipped
+		appStore.applyThemeToDocument(appStore.state.settings.themeMode);
+		appStore.skipOnboarding();
+	}
+</script>
+
+<div
+	class="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col bg-surface-50-950 text-surface-950-50"
+>
+	<!-- Top Safe-Area Header -->
+	<header
+		class="sticky top-0 z-20 pwa-header-safe border-b border-surface-200-800 bg-surface-50-950/90 backdrop-blur-md"
+	>
+		<div class="mx-auto w-full max-w-2xl px-4 py-3 flex items-center justify-between gap-3">
+			<div class="flex items-center gap-2.5">
+				<div
+					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl preset-filled-primary-500 shadow-sm"
+				>
+					<Coffee class="h-5 w-5" />
+				</div>
+				<div>
+					<span class="block font-bold text-base tracking-tight leading-tight">BaristaBar</span>
+					<span class="text-[11px] text-surface-600-400">Quick Setup · Step {step} of 3</span>
+				</div>
+			</div>
+
+			<button
+				type="button"
+				class="btn btn-sm preset-tonal-surface text-xs font-semibold"
+				onclick={handleSkip}
+			>
+				Skip
+			</button>
+		</div>
+
+		<!-- 3-Step Progress Bar -->
+		<div class="mx-auto w-full max-w-2xl px-4 pb-3">
+			<div class="grid grid-cols-3 gap-2">
+				{#each [1, 2, 3] as idx (idx)}
+					<button
+						type="button"
+						class="h-1.5 rounded-full transition-colors cursor-pointer {idx <= step
+							? 'bg-primary-500'
+							: 'bg-surface-200-800'}"
+						onclick={() => (step = idx as 1 | 2 | 3)}
+						aria-label="Go to step {idx}"
+					></button>
+				{/each}
+			</div>
+		</div>
+	</header>
+
+	<!-- Step Content -->
+	<main class="flex-1 mx-auto w-full max-w-2xl px-4 py-6 sm:py-8 space-y-6">
+		{#if step === 1}
+			<!-- STEP 1: Welcome, Profile & Theme -->
+			<div class="space-y-2">
+				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
+					<Sparkles class="h-3.5 w-3.5" />
+					Welcome to BaristaBar
+				</span>
+				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+					Dial in your espresso bar in 30 seconds
+				</h1>
+				<p class="text-sm text-surface-600-400 leading-relaxed">
+					Calculate exact Hot &amp; Cool carafe fill lines, tune your 1–7 grinder dial for each coffee bag, and stay on top of machine care — all saved privately on your device.
+				</p>
+			</div>
+
+			<!-- 3 Feature Highlights -->
+			<div class="grid grid-cols-3 gap-2.5">
+				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
+					<Scale class="h-4 w-4 text-primary-500" />
+					<p class="text-xs font-bold">Carafe Lines</p>
+					<p class="text-[11px] text-surface-600-400 leading-snug">Zero wasted milk on Hot &amp; Cool pours</p>
+				</div>
+				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
+					<Gauge class="h-4 w-4 text-primary-500" />
+					<p class="text-xs font-bold">Grinder Helper</p>
+					<p class="text-[11px] text-surface-600-400 leading-snug">Shot timer &amp; 1–7 dial recommendations</p>
+				</div>
+				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
+					<Wrench class="h-4 w-4 text-primary-500" />
+					<p class="text-xs font-bold">Care Alerts</p>
+					<p class="text-[11px] text-surface-600-400 leading-snug">Carafe cleans, filter &amp; descale logs</p>
+				</div>
+			</div>
+
+			<!-- Profile Name, Icon & Appearance Card -->
+			<section class="card border border-surface-200-800 bg-surface-100-900/80 p-4 sm:p-5 space-y-5">
+				<div class="flex items-center gap-3">
+					<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl preset-tonal-primary">
+						<ProfileIcon icon={avatarIcon} class="h-6 w-6" />
+					</div>
+					<label class="label flex-1 space-y-1">
+						<span class="label-text text-xs font-semibold">Your Name or Profile</span>
+						<input
+							type="text"
+							class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm font-semibold"
+							placeholder="e.g., Chris, Alex, Morning Barista"
+							bind:value={profileName}
+						/>
+					</label>
+				</div>
+
+				<div class="space-y-2">
+					<span class="label-text text-xs font-semibold block">Pick a Profile Icon</span>
+					<div
+						class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"
+						role="radiogroup"
+						aria-label="Choose profile icon"
+					>
+						{#each PROFILE_ICON_KEYS as iconKey (iconKey)}
+							<button
+								type="button"
+								class="btn-icon btn-icon-sm transition-all {avatarIcon === iconKey
+									? 'preset-filled-primary-500 shadow-sm'
+									: 'preset-tonal-surface'}"
+								onclick={() => (avatarIcon = iconKey)}
+								aria-label="Select {iconKey} icon"
+								aria-pressed={avatarIcon === iconKey}
+							>
+								<ProfileIcon icon={iconKey} class="h-4 w-4" />
+							</button>
+						{/each}
+					</div>
+				</div>
+
+				<div class="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-surface-200-800/70">
+					<div>
+						<span class="text-xs font-semibold block">Theme</span>
+						<span class="text-[11px] text-surface-600-400">Preview live — switch anytime in the top bar</span>
+					</div>
+					<SegmentedControl
+						value={themeMode}
+						onValueChange={(e) => {
+							if (e.value === 'dark' || e.value === 'light') {
+								selectTheme(e.value);
+							}
+						}}
+						aria-label="Theme mode"
+					>
+						<SegmentedControl.Control class="bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg">
+							<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
+							<SegmentedControl.Item value="dark" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
+								<SegmentedControl.ItemText class="inline-flex items-center gap-1.5">
+									<Moon class="h-3.5 w-3.5" />
+									Dark
+								</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+							<SegmentedControl.Item value="light" class="px-3 py-1.5 text-xs font-semibold cursor-pointer">
+								<SegmentedControl.ItemText class="inline-flex items-center gap-1.5">
+									<Sun class="h-3.5 w-3.5" />
+									Light
+								</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+						</SegmentedControl.Control>
+					</SegmentedControl>
+				</div>
+			</section>
+		{:else if step === 2}
+			<!-- STEP 2: Pin Favorite Quick Pours & Default Size -->
+			<div class="space-y-2">
+				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
+					<Star class="h-3.5 w-3.5 fill-current" />
+					Quick Pours
+				</span>
+				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+					Pin your favorite drinks
+				</h1>
+				<p class="text-sm text-surface-600-400 leading-relaxed">
+					Selected drinks appear right at the top of your Brew Bar for one-tap queuing. Pick your usual cup size or customize each drink below.
+				</p>
+			</div>
+
+			<!-- Usual Cup Size Toolbar -->
+			<div
+				class="card border border-surface-200-800 bg-surface-100-900/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+			>
+				<div class="flex items-center gap-2">
+					<span class="text-xs font-semibold">Usual Cup Size</span>
+					<span class="badge preset-tonal-primary text-[11px] font-bold tabular-nums">
+						{selectedFavorites.length} pinned
+					</span>
+				</div>
+
+				<SegmentedControl
+					value={defaultSize}
+					onValueChange={(e) => {
+						if (e.value && DRINK_SIZES.includes(e.value as DrinkSize)) {
+							applyDefaultSizeToAll(e.value as DrinkSize);
+						}
+					}}
+					aria-label="Default favorite drink size"
+				>
+					<SegmentedControl.Control
+						class="grid grid-cols-4 bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg w-full sm:w-52"
+					>
+						<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
+						{#each DRINK_SIZES as sz (sz)}
+							<SegmentedControl.Item value={sz} class="py-1 text-xs font-bold cursor-pointer text-center">
+								<SegmentedControl.ItemText>{sz}</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+						{/each}
+					</SegmentedControl.Control>
+				</SegmentedControl>
+			</div>
+
+			<!-- Drink Selection Grid -->
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+				{#each appStore.state.drinks as drink (drink.id)}
+					{@const pinnedSize = selectedMap[drink.id]}
+					{@const isPinned = pinnedSize !== undefined}
+					{@const displaySize = pinnedSize ?? defaultSize}
+					{@const isHot = drink.carafe === 'hot'}
+
+					<div
+						class="card border p-3.5 space-y-2.5 transition-all {isPinned
+							? isHot
+								? 'border-primary-500 bg-primary-500/10 ring-1 ring-primary-500/40'
+								: 'border-secondary-500 bg-secondary-500/10 ring-1 ring-secondary-500/40'
+							: 'border-surface-200-800 bg-surface-100-900/70 hover:border-surface-400-600'}"
+					>
+						<button
+							type="button"
+							class="w-full flex items-start justify-between gap-2 text-left cursor-pointer"
+							onclick={() => toggleDrinkFavorite(drink.id)}
+						>
+							<div class="min-w-0">
+								<div class="flex items-center gap-1.5 flex-wrap">
+									<span class="font-bold text-sm">{drink.name}</span>
+									<span
+										class="badge text-[10px] font-semibold gap-0.5 {isHot
+											? 'preset-tonal-primary'
+											: 'preset-tonal-secondary'}"
+									>
+										{#if isHot}
+											<Flame class="h-2.5 w-2.5" />
+											Hot
+										{:else}
+											<Snowflake class="h-2.5 w-2.5" />
+											Cool
+										{/if}
+									</span>
+								</div>
+								<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
+									Size {displaySize} · ~{formatVolume(drink.sizes[displaySize].ml, unit)} milk
+								</p>
+							</div>
+
+							<span
+								class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors {isPinned
+									? isHot
+										? 'preset-filled-primary-500 border-primary-500'
+										: 'preset-filled-secondary-500 border-secondary-500'
+									: 'border-surface-300-700 bg-surface-50-950'}"
+							>
+								{#if isPinned}
+									<Check class="h-3.5 w-3.5" />
+								{/if}
+							</span>
+						</button>
+
+						{#if isPinned}
+							<div class="grid grid-cols-4 gap-1 pt-1 border-t border-surface-200-800/60">
+								{#each DRINK_SIZES as sz (sz)}
+									<button
+										type="button"
+										class="rounded-md py-1 text-[11px] font-bold cursor-pointer transition-colors {pinnedSize === sz
+											? isHot
+												? 'preset-filled-primary-500'
+												: 'preset-filled-secondary-500'
+											: 'bg-surface-50-950/70 text-surface-700-300 hover:bg-surface-200-800'}"
+										onclick={() => setDrinkFavoriteSize(drink.id, sz)}
+									>
+										{sz}
+									</button>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		{:else}
+			<!-- STEP 3: Current Coffee Beans & Starting Grinder Dial -->
+			<div class="space-y-2">
+				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
+					<Gauge class="h-3.5 w-3.5" />
+					Grinder Starting Point
+				</span>
+				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+					What beans are in your hopper?
+				</h1>
+				<p class="text-sm text-surface-600-400 leading-relaxed">
+					Pick your roast level to get a smart starting position on your 1–7 burr grinder, or set whatever your machine is currently dialed to.
+				</p>
+			</div>
+
+			<section class="card border border-surface-200-800 bg-surface-100-900/80 p-4 sm:p-5 space-y-5">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+					<label class="label space-y-1">
+						<span class="label-text text-xs font-semibold">Bean / Blend Name</span>
+						<input
+							type="text"
+							class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
+							placeholder="e.g., House Espresso Blend"
+							bind:value={beanName}
+						/>
+					</label>
+					<label class="label space-y-1">
+						<span class="label-text text-xs font-semibold">Roaster (optional)</span>
+						<input
+							type="text"
+							class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
+							placeholder="e.g., Local Roastery"
+							bind:value={beanRoaster}
+						/>
+					</label>
+				</div>
+
+				<!-- Roast Level Picker -->
+				<div class="space-y-2">
+					<span class="label-text text-xs font-semibold block">Roast Level</span>
+					<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+						{#each ROAST_LEVEL_OPTIONS as opt (opt.id)}
+							<button
+								type="button"
+								class="rounded-xl border p-2.5 text-left cursor-pointer transition-all {roastLevel === opt.id
+									? 'border-primary-500 bg-primary-500/12 ring-1 ring-primary-500/50'
+									: 'border-surface-200-800 bg-surface-50-950/60 hover:border-surface-400-600'}"
+								onclick={() => selectRoast(opt.id)}
+							>
+								<p class="text-xs font-bold">{opt.label}</p>
+								<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
+									Suggested dial: #{opt.suggestedDial}
+								</p>
+							</button>
+						{/each}
+					</div>
+					<p class="text-xs text-surface-600-400 rounded-lg bg-surface-200-800/50 px-3 py-2">
+						{currentRoastPreset.tip}
+					</p>
+				</div>
+
+				<!-- 1–7 Grinder Dial Selector -->
+				<div class="space-y-2">
+					<div class="flex items-center justify-between gap-2 text-xs">
+						<span class="font-semibold">Starting Grinder Dial (1–7)</span>
+						<div class="flex items-center gap-1.5">
+							<button
+								type="button"
+								class="btn-icon btn-icon-xs preset-tonal-surface"
+								onclick={() => (grinderSetting = clampGrinderSetting(grinderSetting - 0.5))}
+								disabled={grinderSetting <= GRINDER_MIN}
+								aria-label="Half click finer"
+							>
+								<Minus class="h-3.5 w-3.5" />
+							</button>
+							<span class="badge preset-filled-primary-500 text-xs font-extrabold tabular-nums px-2.5">
+								Setting {formatGrinderSetting(grinderSetting)} / 7
+							</span>
+							<button
+								type="button"
+								class="btn-icon btn-icon-xs preset-tonal-surface"
+								onclick={() => (grinderSetting = clampGrinderSetting(grinderSetting + 0.5))}
+								disabled={grinderSetting >= GRINDER_MAX}
+								aria-label="Half click coarser"
+							>
+								<Plus class="h-3.5 w-3.5" />
+							</button>
+						</div>
+					</div>
+
+					<div class="grid grid-cols-7 gap-1.5">
+						{#each dialStops as stop (stop)}
+							{@const isExact = grinderSetting === stop}
+							{@const isHalfAbove = grinderSetting === stop + 0.5}
+							<button
+								type="button"
+								class="relative rounded-lg border py-2 text-center text-xs font-bold tabular-nums cursor-pointer transition-all {isExact
+									? 'preset-filled-primary-500 border-primary-500 shadow-sm'
+									: 'bg-surface-50-950 border-surface-200-800 hover:border-primary-500/50'}"
+								onclick={() => (grinderSetting = stop)}
+							>
+								{stop}
+								{#if isHalfAbove}
+									<span
+										class="absolute -right-1.5 top-1/2 -translate-y-1/2 z-10 h-3.5 w-2 rounded-full bg-primary-500 ring-2 ring-surface-100-900"
+									></span>
+								{/if}
+							</button>
+						{/each}
+					</div>
+					<div class="flex items-center justify-between text-[11px] text-surface-600-400">
+						<span>1 · Finest</span>
+						<span>4 · Middle</span>
+						<span>7 · Coarsest</span>
+					</div>
+				</div>
+
+				<!-- Aroma Intensity -->
+				<div class="space-y-2 pt-1 border-t border-surface-200-800/70">
+					<div class="flex items-center justify-between text-xs font-semibold">
+						<span class="inline-flex items-center gap-1.5">
+							<Coffee class="h-3.5 w-3.5 text-primary-500" />
+							Preferred Coffee Aroma
+						</span>
+						<span class="tabular-nums">{aromaLevel} / 5 beans</span>
+					</div>
+					<div class="grid grid-cols-5 gap-1.5">
+						{#each [1, 2, 3, 4, 5] as lvl (lvl)}
+							<button
+								type="button"
+								class="rounded-lg py-1.5 text-xs font-bold tabular-nums cursor-pointer transition-colors {aromaLevel === lvl
+									? 'preset-filled-primary-500'
+									: 'bg-surface-50-950 border border-surface-200-800 hover:border-primary-500/50'}"
+								onclick={() => (aromaLevel = lvl as 1 | 2 | 3 | 4 | 5)}
+							>
+								{lvl}
+							</button>
+						{/each}
+					</div>
+				</div>
+
+				<p class="text-[11px] text-surface-600-400 leading-snug">
+					Tip: Only turn your machine’s grinder dial while the grinder is actively running, and pull 3 shots before judging an adjustment. You can dial in shots anytime under <strong>Calibrate → Grinder Dial-In</strong>.
+				</p>
+			</section>
+		{/if}
+	</main>
+
+	<!-- Sticky Bottom Action Bar -->
+	<footer
+		class="sticky bottom-0 z-20 border-t border-surface-200-800 bg-surface-100-900/95 backdrop-blur-md px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+	>
+		<div class="mx-auto w-full max-w-2xl flex items-center justify-between gap-3">
+			{#if step === 1}
+				<button type="button" class="btn preset-tonal-surface text-sm font-semibold" onclick={handleSkip}>
+					Skip for now
+				</button>
+			{:else}
+				<button type="button" class="btn preset-tonal-surface text-sm font-semibold" onclick={goBack}>
+					<ArrowLeft class="h-4 w-4" />
+					<span>Back</span>
+				</button>
+			{/if}
+
+			{#if step < 3}
+				<button type="button" class="btn preset-filled-primary-500 text-sm font-bold" onclick={goNext}>
+					<span>Continue</span>
+					<ArrowRight class="h-4 w-4" />
+				</button>
+			{:else}
+				<button type="button" class="btn preset-filled-primary-500 text-sm font-bold" onclick={handleFinish}>
+					<Sparkles class="h-4 w-4" />
+					<span>Start Brewing</span>
+				</button>
+			{/if}
+		</div>
+	</footer>
+</div>

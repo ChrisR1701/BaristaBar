@@ -11,6 +11,7 @@
 		Scale,
 		Snowflake
 	} from 'lucide-svelte';
+	import GrinderDialInView from '$lib/components/GrinderDialInView.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
 		DRINK_SIZES,
@@ -118,15 +119,55 @@
 	}
 </script>
 
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-	<!-- LEFT: Guided 3-Step Calibration Wizard -->
-	<section class="lg:col-span-7 space-y-5">
+<div class="space-y-5">
+	<!-- Calibrate Mode Header & Switcher -->
+	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 		<div>
-			<h2 class="text-xl font-bold tracking-tight">Milk Calibration Wizard</h2>
+			<h2 class="text-xl font-bold tracking-tight">
+				{appStore.calibrateSubTab === 'milk' ? 'Milk Calibration Wizard' : 'Grinder Dial-In Helper'}
+			</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
-				Measure one brew on your espresso machine and let BaristaBar dial in exact milk usage automatically.
+				{#if appStore.calibrateSubTab === 'milk'}
+					Measure one brew on your espresso machine and let BaristaBar dial in exact milk usage automatically.
+				{:else}
+					Time and diagnose espresso shots to find the ideal 1–7 burr setting for each bag of beans.
+				{/if}
 			</p>
 		</div>
+
+		<SegmentedControl
+			value={appStore.calibrateSubTab}
+			onValueChange={(e) => {
+				if (e.value === 'milk' || e.value === 'grinder') {
+					appStore.calibrateSubTab = e.value;
+				}
+			}}
+			aria-label="Calibration mode"
+		>
+			<SegmentedControl.Control
+				class="grid grid-cols-2 sm:inline-flex bg-surface-100-900 border border-surface-200-800 p-1 rounded-xl w-full sm:w-auto"
+			>
+				<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-lg" />
+				<SegmentedControl.Item value="milk" class="px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
+					<SegmentedControl.ItemText>Milk Volumes</SegmentedControl.ItemText>
+					<SegmentedControl.ItemHiddenInput />
+				</SegmentedControl.Item>
+				<SegmentedControl.Item value="grinder" class="px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
+					<SegmentedControl.ItemText>
+						Grinder Dial-In{#if appStore.activeBean.settlingBrewsRemaining > 0} ({appStore.activeBean.settlingBrewsRemaining}){/if}
+					</SegmentedControl.ItemText>
+					<SegmentedControl.ItemHiddenInput />
+				</SegmentedControl.Item>
+			</SegmentedControl.Control>
+		</SegmentedControl>
+	</div>
+
+	{#if appStore.calibrateSubTab === 'grinder'}
+		<GrinderDialInView />
+	{:else}
+		<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+			<!-- LEFT: Guided 3-Step Calibration Wizard -->
+			<section class="lg:col-span-7 space-y-5">
 
 		<!-- Step 1: Select Drink & Size -->
 		<div class="card border border-surface-200-800 bg-surface-100-900/75 p-4 sm:p-5 space-y-4">
@@ -301,7 +342,7 @@
 				</div>
 			{:else}
 				<p class="text-xs text-surface-600-400">
-					Weigh the filled {carafe.name} carafe (empty tare ≈ {carafe.emptyWeightGrams} g) before and after brewing — no measuring cup needed!
+					Weigh the filled {carafe.name} before and after brewing — subtracting cancels out the carafe weight automatically.
 				</p>
 				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 					<label class="label space-y-1">
@@ -499,4 +540,6 @@
 			</Accordion>
 		</div>
 	</aside>
+		</div>
+	{/if}
 </div>

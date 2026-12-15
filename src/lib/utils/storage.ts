@@ -22,9 +22,7 @@ function isValidCarafe(value: unknown, expectedId: 'hot' | 'cool'): value is Car
 		typeof value.bufferMl === 'number' &&
 		value.bufferMl >= 0 &&
 		Array.isArray(value.notchesMl) &&
-		value.notchesMl.every((n) => typeof n === 'number' && n > 0) &&
-		typeof value.emptyWeightGrams === 'number' &&
-		value.emptyWeightGrams >= 0
+		value.notchesMl.every((n) => typeof n === 'number' && n > 0)
 	);
 }
 
@@ -91,7 +89,15 @@ export function validateAppState(candidate: unknown): {
 
 	// Seamlessly upgrade legacy 2-notch [100, 200] / 280 ml default carafes & old default names
 	const upgradeCarafeIfLegacyDefault = (cfg: CarafeConfig, def: CarafeConfig): CarafeConfig => {
-		let next = cfg;
+		let next: CarafeConfig = {
+			id: cfg.id,
+			name: cfg.name,
+			lidLabel: cfg.lidLabel,
+			maxMl: cfg.maxMl,
+			minMl: cfg.minMl,
+			bufferMl: cfg.bufferMl,
+			notchesMl: [...cfg.notchesMl]
+		};
 		if (next.name === 'LatteCrema Hot' || next.name === 'LatteCrema Cool') {
 			next = { ...next, name: def.name };
 		}
@@ -185,6 +191,56 @@ export function validateAppState(candidate: unknown): {
 		return upgraded;
 	};
 
+	const hydrateGrinderState = (rawGrinder: unknown): AppState['grinder'] => {
+		if (!isRecord(rawGrinder) || !Array.isArray(rawGrinder.beans) || rawGrinder.beans.length === 0) {
+			return fallback.grinder;
+		}
+		const validRoasts = new Set(['light', 'medium', 'medium-dark', 'dark', 'decaf']);
+		const beans = rawGrinder.beans
+			.filter((b): b is Record<string, unknown> => isRecord(b) && typeof b.id === 'string' && typeof b.name === 'string')
+			.map((b) => {
+				const rawSetting = typeof b.grinderSetting === 'number' && Number.isFinite(b.grinderSetting) ? b.grinderSetting : 3.5;
+				const clampedSetting = Math.round(Math.min(7, Math.max(1, rawSetting)) * 2) / 2;
+				const rawAroma = typeof b.aromaLevel === 'number' ? Math.round(b.aromaLevel) : 3;
+				const aromaLevel = Math.min(5, Math.max(1, rawAroma)) as 1 | 2 | 3 | 4 | 5;
+				const settling =
+					typeof b.settlingBrewsRemaining === 'number' && Number.isFinite(b.settlingBrewsRemaining)
+						? Math.min(3, Math.max(0, Math.round(b.settlingBrewsRemaining)))
+						: 0;
+				return {
+					id: b.id as string,
+					name: (b.name as string).trim() || 'Espresso Beans',
+					roaster: typeof b.roaster === 'string' ? b.roaster : '',
+					roastLevel: (validRoasts.has(String(b.roastLevel)) ? b.roastLevel : 'medium') as AppState['grinder']['beans'][number]['roastLevel'],
+					grinderSetting: clampedSetting,
+					aromaLevel,
+					settlingBrewsRemaining: settling,
+					lastAdjustedFrom: typeof b.lastAdjustedFrom === 'number' ? b.lastAdjustedFrom : undefined,
+					lastAdjustedAt: typeof b.lastAdjustedAt === 'string' ? b.lastAdjustedAt : undefined,
+					dialedIn: Boolean(b.dialedIn),
+					notes: typeof b.notes === 'string' ? b.notes : '',
+					updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : new Date().toISOString()
+				};
+			});
+
+		if (beans.length === 0) return fallback.grinder;
+
+		const activeBeanId =
+			typeof rawGrinder.activeBeanId === 'string' && beans.some((b) => b.id === rawGrinder.activeBeanId)
+				? rawGrinder.activeBeanId
+				: beans[0].id;
+
+		const shotLog = Array.isArray(rawGrinder.shotLog)
+			? (rawGrinder.shotLog as AppState['grinder']['shotLog'])
+			: [];
+
+		return {
+			beans,
+			activeBeanId,
+			shotLog
+		};
+	};
+
 	const activeProfileId =
 		typeof candidate.activeProfileId === 'string' &&
 		candidate.profiles.some((p) => isRecord(p) && p.id === candidate.activeProfileId)
@@ -211,6 +267,9 @@ export function validateAppState(candidate: unknown): {
 			typeof candidate.totalBrewsLogged === 'number' && candidate.totalBrewsLogged >= 0
 				? candidate.totalBrewsLogged
 				: 0,
+		grinder: hydrateGrinderState(candidate.grinder),
+		onboardingCompleted:
+			typeof candidate.onboardingCompleted === 'boolean' ? candidate.onboardingCompleted : true,
 		settings: {
 			unit: 'ml',
 			themeMode: candidate.settings.themeMode === 'light' ? 'light' : 'dark',
@@ -258,6 +317,18 @@ export function saveAppState(state: AppState): void {
 		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 	} catch {
 		// Ignore quota errors in private browsing
+	}
+}
+
+export function clearAppState(): void {
+	if (typeof window === 'undefined') return;
+	try {
+		window.localStorage.removeItem(STORAGE_KEY);
+		for (const key of LEGACY_STORAGE_KEYS) {
+			window.localStorage.removeItem(key);
+		}
+	} catch {
+		// Ignore storage access errors in private browsing
 	}
 }
 

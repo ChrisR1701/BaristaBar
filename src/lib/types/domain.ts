@@ -36,7 +36,6 @@ export interface CarafeConfig {
 	minMl: number;
 	bufferMl: number;
 	notchesMl: number[];
-	emptyWeightGrams: number;
 }
 
 export interface SizeMeasurement {
@@ -116,6 +115,97 @@ export interface MaintenanceTask {
 	notes: string;
 }
 
+export type RoastLevel = 'light' | 'medium' | 'medium-dark' | 'dark' | 'decaf';
+export type ShotFlowSpeed = 'gushing' | 'steady' | 'slow';
+export type ShotCrema = 'pale-thin' | 'hazelnut' | 'dark-hollow';
+export type ShotTaste = 'sour-watery' | 'balanced' | 'bitter-harsh';
+export type ShotPuck = 'skip' | 'dry-crumbly' | 'firm' | 'muddy';
+export type GrinderVerdict = 'finer' | 'coarser' | 'sweet-spot' | 'mixed';
+
+export const ROAST_LEVEL_OPTIONS: ReadonlyArray<{
+	id: RoastLevel;
+	label: string;
+	suggestedDial: number;
+	suggestedAroma: 1 | 2 | 3 | 4 | 5;
+	tip: string;
+}> = [
+	{
+		id: 'light',
+		label: 'Light Roast',
+		suggestedDial: 2.5,
+		suggestedAroma: 4,
+		tip: 'Dense beans flow faster — start finer (2.5–3) with higher aroma to avoid sourness.'
+	},
+	{
+		id: 'medium',
+		label: 'Medium Roast',
+		suggestedDial: 3.5,
+		suggestedAroma: 3,
+		tip: 'Balanced everyday espresso — start around 3.5 and tune in 0.5–1 click steps.'
+	},
+	{
+		id: 'medium-dark',
+		label: 'Medium-Dark',
+		suggestedDial: 4,
+		suggestedAroma: 3,
+		tip: 'Richer, more porous beans — start at 4 to keep flow smooth and avoid bitterness.'
+	},
+	{
+		id: 'dark',
+		label: 'Dark / Italian',
+		suggestedDial: 4.5,
+		suggestedAroma: 2,
+		tip: 'Very porous (and sometimes oily) — start coarser (4.5–5) so the machine doesn’t choke.'
+	},
+	{
+		id: 'decaf',
+		label: 'Decaf',
+		suggestedDial: 3,
+		suggestedAroma: 3,
+		tip: 'Decaf often extracts quickly — start slightly finer (around 3) and watch flow speed.'
+	}
+] as const;
+
+export interface BeanProfile {
+	id: string;
+	name: string;
+	roaster: string;
+	roastLevel: RoastLevel;
+	/** Grinder dial position from 1 (finest) to 7 (coarsest), supports 0.5 increments */
+	grinderSetting: number;
+	aromaLevel: 1 | 2 | 3 | 4 | 5;
+	/** Number of settling brews remaining after a dial adjustment (0–3) */
+	settlingBrewsRemaining: number;
+	lastAdjustedFrom?: number;
+	lastAdjustedAt?: string;
+	dialedIn: boolean;
+	notes: string;
+	updatedAt: string;
+}
+
+export interface GrinderShotEntry {
+	id: string;
+	beanId: string;
+	beanName: string;
+	grinderSetting: number;
+	aromaLevel: 1 | 2 | 3 | 4 | 5;
+	shotSeconds?: number;
+	flow: ShotFlowSpeed;
+	crema: ShotCrema;
+	taste: ShotTaste;
+	puck: ShotPuck;
+	verdict: GrinderVerdict;
+	recommendedSetting: number;
+	timestamp: string;
+	notes?: string;
+}
+
+export interface GrinderState {
+	beans: BeanProfile[];
+	activeBeanId: string;
+	shotLog: GrinderShotEntry[];
+}
+
 export interface AppSettings {
 	unit: VolumeUnit;
 	themeMode: ThemeMode;
@@ -133,5 +223,7 @@ export interface AppState {
 	calibrationLog: CalibrationEntry[];
 	maintenanceTasks: MaintenanceTask[];
 	totalBrewsLogged: number;
+	grinder: GrinderState;
+	onboardingCompleted: boolean;
 	settings: AppSettings;
 }
