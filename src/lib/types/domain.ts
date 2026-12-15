@@ -206,8 +206,11 @@ export interface GrinderState {
 	shotLog: GrinderShotEntry[];
 }
 
+export type VolumeDisplayMode = 'lines' | 'ml';
+
 export interface AppSettings {
 	unit: VolumeUnit;
+	displayMode: VolumeDisplayMode;
 	themeMode: ThemeMode;
 	includeBuffer: boolean;
 	milkDensity: number;

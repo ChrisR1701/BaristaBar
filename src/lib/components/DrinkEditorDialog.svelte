@@ -15,6 +15,7 @@
 		type DrinkSize,
 		type FrothLevel
 	} from '$lib/types/domain';
+	import { carafeLineToMl, mlToPourLine } from '$lib/utils/carafe';
 	import { formatShortUnit, fromDisplayVolume, toDisplayVolume } from '$lib/utils/units';
 
 	interface Props {
@@ -26,6 +27,7 @@
 	let { open, drink, onClose }: Props = $props();
 
 	const unit = $derived(appStore.state.settings.unit);
+	const displayMode = $derived(appStore.state.settings.displayMode);
 
 	let name = $state('');
 	let carafe = $state<CarafeId>('hot');
@@ -35,7 +37,7 @@
 	let iceGrams = $state<number>(0);
 	let recommendedMugMl = $state<number>(250);
 	let notes = $state('');
-	let sizeValues = $state<Record<DrinkSize, number>>({ S: 90, M: 120, L: 155, XL: 190 });
+	let sizeValues = $state<Record<DrinkSize, number>>({ S: 1.5, M: 2.5, L: 3, XL: 3.5 });
 	let markCalibrated = $state<Record<DrinkSize, boolean>>({
 		S: false,
 		M: false,
@@ -43,6 +45,20 @@
 		XL: false
 	});
 	let formError = $state('');
+
+	function toInputAmount(ml: number, carafeId: CarafeId): number {
+		if (displayMode === 'lines') {
+			return mlToPourLine(ml, appStore.state.carafes[carafeId]);
+		}
+		return toDisplayVolume(ml, unit);
+	}
+
+	function fromInputAmount(value: number, carafeId: CarafeId): number {
+		if (displayMode === 'lines') {
+			return carafeLineToMl(value, appStore.state.carafes[carafeId]);
+		}
+		return fromDisplayVolume(value, unit);
+	}
 
 	$effect(() => {
 		if (!open) return;
@@ -57,10 +73,10 @@
 			recommendedMugMl = drink.recommendedMugMl ?? 250;
 			notes = drink.notes;
 			sizeValues = {
-				S: toDisplayVolume(drink.sizes.S.ml, unit),
-				M: toDisplayVolume(drink.sizes.M.ml, unit),
-				L: toDisplayVolume(drink.sizes.L.ml, unit),
-				XL: toDisplayVolume(drink.sizes.XL.ml, unit)
+				S: toInputAmount(drink.sizes.S.ml, drink.carafe),
+				M: toInputAmount(drink.sizes.M.ml, drink.carafe),
+				L: toInputAmount(drink.sizes.L.ml, drink.carafe),
+				XL: toInputAmount(drink.sizes.XL.ml, drink.carafe)
 			};
 			markCalibrated = {
 				S: drink.sizes.S.calibrated,
@@ -78,10 +94,10 @@
 			recommendedMugMl = 250;
 			notes = '';
 			sizeValues = {
-				S: toDisplayVolume(90, unit),
-				M: toDisplayVolume(130, unit),
-				L: toDisplayVolume(170, unit),
-				XL: toDisplayVolume(210, unit)
+				S: toInputAmount(90, 'hot'),
+				M: toInputAmount(130, 'hot'),
+				L: toInputAmount(170, 'hot'),
+				XL: toInputAmount(210, 'hot')
 			};
 			markCalibrated = { S: false, M: false, L: false, XL: false };
 		}
@@ -98,7 +114,7 @@
 		const nowIso = new Date().toISOString();
 		const sizes = {} as DrinkRecipe['sizes'];
 		for (const sz of DRINK_SIZES) {
-			const ml = fromDisplayVolume(Number(sizeValues[sz]), unit);
+			const ml = fromInputAmount(Number(sizeValues[sz]), carafe);
 			if (ml <= 0) {
 				formError = `Size ${sz} milk amount must be greater than 0.`;
 				return;
@@ -152,7 +168,7 @@
 							{drink ? `Edit ${drink.name}` : 'Add Custom Drink'}
 						</Dialog.Title>
 						<Dialog.Description class="text-xs text-surface-600-400">
-							Configure carafe milk volumes ({formatShortUnit(unit)}) and barista settings.
+							Configure carafe milk amounts ({displayMode === 'lines' ? 'carafe lines' : formatShortUnit(unit)}) and barista settings.
 						</Dialog.Description>
 					</div>
 					<Dialog.CloseTrigger class="btn-icon btn-icon-sm preset-tonal-surface">
@@ -207,7 +223,7 @@
 					<div class="space-y-2">
 						<div class="flex items-center justify-between">
 							<span class="text-xs font-bold uppercase tracking-wider text-surface-600-400">
-								Milk Volume per Size ({formatShortUnit(unit)})
+								Milk per Size ({displayMode === 'lines' ? 'Carafe Lines, 0.5–6' : formatShortUnit(unit)})
 							</span>
 							<span class="text-[11px] text-surface-500">Toggle verified if measured</span>
 						</div>
@@ -228,11 +244,12 @@
 									</div>
 									<input
 										type="number"
-										min="1"
-										step={unit === 'oz' ? '0.1' : '1'}
+										min={displayMode === 'lines' ? '0.5' : '1'}
+										max={displayMode === 'lines' ? '6' : undefined}
+										step={displayMode === 'lines' ? '0.5' : unit === 'oz' ? '0.1' : '1'}
 										class="input py-1.5 px-2 text-sm tabular-nums bg-surface-50-950 border-surface-200-800 rounded-lg w-full"
 										bind:value={sizeValues[sz]}
-										aria-label="Size {sz} milk in {formatShortUnit(unit)}"
+										aria-label="Size {sz} milk in {displayMode === 'lines' ? 'carafe lines' : formatShortUnit(unit)}"
 									/>
 									<Switch
 										checked={markCalibrated[sz]}

@@ -11,8 +11,8 @@ describe('calibration engine', () => {
 	const carafes = createDefaultCarafes();
 
 	it('computes carafe line calibration from 1–5/MAX marks', () => {
-		// Line 4 (200 ml) down to Line 1.5 (75 ml) = 125 ml
-		expect(computeLineCalibration(4, 1.5, carafes.hot)).toEqual({ valid: true, measuredMl: 125 });
+		// Line 4 (230 ml) down to Line 1.5 (87 ml) = 143 ml
+		expect(computeLineCalibration(4, 1.5, carafes.hot)).toEqual({ valid: true, measuredMl: 143 });
 		expect(computeLineCalibration(2, 3, carafes.hot).valid).toBe(false);
 	});
 

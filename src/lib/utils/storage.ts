@@ -101,13 +101,22 @@ export function validateAppState(candidate: unknown): {
 		if (next.name === 'LatteCrema Hot' || next.name === 'LatteCrema Cool') {
 			next = { ...next, name: def.name };
 		}
-		if (
+		const isLegacy280 =
 			next.maxMl === 280 &&
 			next.minMl === 40 &&
 			next.notchesMl.length === 2 &&
 			next.notchesMl[0] === 100 &&
-			next.notchesMl[1] === 200
-		) {
+			next.notchesMl[1] === 200;
+		const isLegacy300 =
+			next.maxMl === 300 &&
+			next.minMl === 50 &&
+			next.notchesMl.length === 5 &&
+			next.notchesMl[0] === 50 &&
+			next.notchesMl[1] === 100 &&
+			next.notchesMl[2] === 150 &&
+			next.notchesMl[3] === 200 &&
+			next.notchesMl[4] === 250;
+		if (isLegacy280 || isLegacy300) {
 			next = {
 				...next,
 				maxMl: def.maxMl,
@@ -120,9 +129,21 @@ export function validateAppState(candidate: unknown): {
 
 	// Seamlessly upgrade untouched legacy defaults to current carafe & care specs
 	const upgradeDrinksToManual = (drinks: DrinkRecipe[]): DrinkRecipe[] => {
+		const fallbackById = new Map(fallback.drinks.map((d) => [d.id, d]));
 		const upgraded = drinks.map((d) => {
 			if ((d.id === 'flat-white' || d.id === 'iced-flat-white') && d.frothLevel === 'light' && !d.isCustom) {
 				return { ...d, frothLevel: 'creamy' as const };
+			}
+			if (
+				d.id === 'latte-macchiato' &&
+				!d.isCustom &&
+				Object.values(d.sizes).every((s) => !s.calibrated) &&
+				d.sizes.XL.ml === 260
+			) {
+				const def = fallbackById.get('latte-macchiato');
+				if (def) {
+					return { ...d, sizes: def.sizes };
+				}
 			}
 			return d;
 		});
@@ -272,6 +293,7 @@ export function validateAppState(candidate: unknown): {
 			typeof candidate.onboardingCompleted === 'boolean' ? candidate.onboardingCompleted : true,
 		settings: {
 			unit: 'ml',
+			displayMode: candidate.settings.displayMode === 'ml' ? 'ml' : 'lines',
 			themeMode: candidate.settings.themeMode === 'light' ? 'light' : 'dark',
 			includeBuffer:
 				typeof candidate.settings.includeBuffer === 'boolean'

@@ -37,9 +37,11 @@
 		GRINDER_MAX,
 		GRINDER_MIN
 	} from '$lib/utils/grinder';
+	import { formatLineAmount } from '$lib/utils/carafe';
 	import { formatVolume } from '$lib/utils/units';
 
 	const unit = $derived(appStore.state.settings.unit);
+	const displayMode = $derived(appStore.state.settings.displayMode);
 
 	let step = $state<1 | 2 | 3>(1);
 
@@ -391,7 +393,9 @@
 									</span>
 								</div>
 								<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
-									Size {displaySize} · ~{formatVolume(drink.sizes[displaySize].ml, unit)} milk
+									Size {displaySize} · {displayMode === 'lines'
+										? formatLineAmount(drink.sizes[displaySize].ml, appStore.state.carafes[drink.carafe])
+										: `~${formatVolume(drink.sizes[displaySize].ml, unit)}`} milk
 								</p>
 							</div>
 

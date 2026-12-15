@@ -20,7 +20,12 @@
 		type ProfileIconKey
 	} from '$lib/components/ProfileIcon.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
-	import { MILK_DENSITY_PRESETS, type CarafeId, type ThemeMode } from '$lib/types/domain';
+	import {
+		MILK_DENSITY_PRESETS,
+		type CarafeId,
+		type ThemeMode,
+		type VolumeDisplayMode
+	} from '$lib/types/domain';
 
 	let newProfileName = $state('');
 	let newProfileIcon = $state<ProfileIconKey>('user');
@@ -218,14 +223,14 @@
 							<input
 								type="text"
 								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm flex-1"
-								placeholder="50, 100, 150, 200, 250"
+								placeholder="58, 115, 173, 230, 288"
 								bind:value={hotNotchesText}
 							/>
 						{:else}
 							<input
 								type="text"
 								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm flex-1"
-								placeholder="50, 100, 150, 200, 250"
+								placeholder="58, 115, 173, 230, 288"
 								bind:value={coolNotchesText}
 							/>
 						{/if}
@@ -407,6 +412,35 @@
 							</SegmentedControl.Item>
 							<SegmentedControl.Item value="light" class="px-3 py-1 text-xs font-semibold cursor-pointer">
 								<SegmentedControl.ItemText>Wintry Light</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+						</SegmentedControl.Control>
+					</SegmentedControl>
+				</div>
+
+				<div class="flex items-center justify-between gap-2 flex-wrap">
+					<div>
+						<span class="text-xs font-semibold block">Milk Display</span>
+						<span class="text-[11px] text-surface-600-400">
+							Round to practical ½ notches on the glass or show ml
+						</span>
+					</div>
+					<SegmentedControl
+						value={appStore.state.settings.displayMode}
+						onValueChange={(e) => {
+							if (e.value === 'lines' || e.value === 'ml') {
+								appStore.setDisplayMode(e.value as VolumeDisplayMode);
+							}
+						}}
+					>
+						<SegmentedControl.Control class="bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg">
+							<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
+							<SegmentedControl.Item value="lines" class="px-3 py-1 text-xs font-semibold cursor-pointer">
+								<SegmentedControl.ItemText>Carafe Lines</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+							<SegmentedControl.Item value="ml" class="px-3 py-1 text-xs font-semibold cursor-pointer">
+								<SegmentedControl.ItemText>ml</SegmentedControl.ItemText>
 								<SegmentedControl.ItemHiddenInput />
 							</SegmentedControl.Item>
 						</SegmentedControl.Control>

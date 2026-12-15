@@ -26,10 +26,11 @@
 		computeWeightCalibration,
 		mergeCalibration
 	} from '$lib/utils/calibration';
-	import { formatCarafeLineLabel, getSortedNotches } from '$lib/utils/carafe';
+	import { formatCarafeLineLabel, formatLineAmount, getSortedNotches } from '$lib/utils/carafe';
 	import { formatShortUnit, formatVolume, fromDisplayVolume, toDisplayVolume } from '$lib/utils/units';
 
 	const unit = $derived(appStore.state.settings.unit);
+	const displayMode = $derived(appStore.state.settings.displayMode);
 
 	let selectedDrinkId = $state(appStore.state.drinks[0]?.id ?? 'cappuccino');
 	let selectedSize = $state<DrinkSize>('M');
@@ -231,7 +232,16 @@
 						</span>
 					</div>
 					<div class="flex items-center gap-2">
-						<span class="font-bold text-sm tabular-nums">{formatVolume(currentEntry.ml, unit)}</span>
+						<span class="font-bold text-sm tabular-nums">
+							{displayMode === 'lines'
+								? formatLineAmount(currentEntry.ml, carafe)
+								: formatVolume(currentEntry.ml, unit)}
+						</span>
+						{#if displayMode === 'lines'}
+							<span class="text-xs text-surface-500 tabular-nums">
+								(~{formatVolume(currentEntry.ml, unit)})
+							</span>
+						{/if}
 						{#if currentEntry.calibrated}
 							<span class="badge preset-tonal-success text-[10px] font-semibold">
 								Calibrated ({currentEntry.calibrationCount}×)
@@ -278,7 +288,7 @@
 
 			{#if method === 'lines'}
 				<p class="text-xs text-surface-600-400">
-					No measuring cup needed! Fill your {carafe.name} carafe to a numbered line (1–{maxLineNumber - 1}, or {maxLineNumber} for MAX), brew the drink, and enter the line it dropped to.
+					No measuring cup needed! Fill your {carafe.name} to a numbered line (1–{maxLineNumber - 1}, or {maxLineNumber} for MAX), brew the drink, and enter the nearest ½ line it dropped to.
 				</p>
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
 					<label class="label space-y-1">
@@ -289,7 +299,7 @@
 							type="number"
 							min="0.5"
 							max={maxLineNumber}
-							step="0.25"
+							step="0.5"
 							class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-base font-semibold"
 							bind:value={startLine}
 						/>
@@ -303,7 +313,7 @@
 							type="number"
 							min="0"
 							max={maxLineNumber}
-							step="0.25"
+							step="0.5"
 							class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-base font-semibold"
 							bind:value={endLine}
 						/>
@@ -409,10 +419,16 @@
 								Measured Used
 							</p>
 							<p class="text-3xl font-extrabold tabular-nums text-primary-600-400">
-								{formatVolume(calculation.measuredMl, unit)}
+								{displayMode === 'lines'
+									? formatLineAmount(calculation.measuredMl, carafe)
+									: formatVolume(calculation.measuredMl, unit)}
 							</p>
 							<p class="text-xs font-semibold text-surface-600-400 tabular-nums">
-								≈ {formatCarafeLineLabel(calculation.measuredMl, carafe)} on {carafe.name}
+								{#if displayMode === 'lines'}
+									≈ {formatVolume(calculation.measuredMl, unit)} on {carafe.name}
+								{:else}
+									≈ {formatCarafeLineLabel(calculation.measuredMl, carafe)} on {carafe.name}
+								{/if}
 							</p>
 						</div>
 
@@ -433,9 +449,17 @@
 					<div class="flex items-center justify-between text-xs pt-2 border-t border-surface-300-700/60 tabular-nums">
 						<span class="text-surface-600-400">Saved result:</span>
 						<span class="flex items-center gap-1.5 font-bold">
-							<span>{formatVolume(currentEntry.ml, unit)}</span>
+							<span>
+								{displayMode === 'lines'
+									? formatLineAmount(currentEntry.ml, carafe)
+									: formatVolume(currentEntry.ml, unit)}
+							</span>
 							<ArrowRight class="h-3.5 w-3.5 text-primary-500" />
-							<span class="text-success-600-400">{formatVolume(previewMerged.ml, unit)}</span>
+							<span class="text-success-600-400">
+								{displayMode === 'lines'
+									? formatLineAmount(previewMerged.ml, carafe)
+									: formatVolume(previewMerged.ml, unit)}
+							</span>
 						</span>
 					</div>
 				</div>

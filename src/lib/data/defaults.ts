@@ -24,19 +24,19 @@ export function createDefaultCarafes(): Record<CarafeId, CarafeConfig> {
 			id: 'hot',
 			name: 'Hot Carafe',
 			lidLabel: 'Black Lid',
-			maxMl: 300,
-			minMl: 50,
+			maxMl: 345,
+			minMl: 58,
 			bufferMl: 15,
-			notchesMl: [50, 100, 150, 200, 250]
+			notchesMl: [58, 115, 173, 230, 288]
 		},
 		cool: {
 			id: 'cool',
 			name: 'Cool Carafe',
 			lidLabel: 'White Lid',
-			maxMl: 300,
-			minMl: 50,
+			maxMl: 345,
+			minMl: 58,
 			bufferMl: 15,
-			notchesMl: [50, 100, 150, 200, 250]
+			notchesMl: [58, 115, 173, 230, 288]
 		}
 	};
 }
@@ -60,7 +60,12 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			name: 'Latte Macchiato',
 			carafe: 'hot',
 			defaultSize: 'M',
-			sizes: estSizes(140, 185, 225, 260),
+			sizes: {
+				S: { ml: 144, calibrated: false, calibrationCount: 0 },
+				M: { ml: 173, calibrated: false, calibrationCount: 0 },
+				L: { ml: 201, calibrated: false, calibrationCount: 0 },
+				XL: { ml: 230, calibrated: true, calibrationCount: 1 }
+			},
 			frothLevel: 'creamy',
 			aromaLevel: 3,
 			recommendedMugMl: 350,
@@ -297,6 +302,7 @@ export function createDefaultState(nowIso = new Date().toISOString()): AppState 
 		onboardingCompleted: false,
 		settings: {
 			unit: 'ml',
+			displayMode: 'lines',
 			themeMode: 'dark',
 			includeBuffer: true,
 			milkDensity: 1.03

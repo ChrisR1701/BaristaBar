@@ -23,7 +23,7 @@
 		type CarafeId,
 		type DrinkSize
 	} from '$lib/types/domain';
-	import { getEffectiveMilkMl } from '$lib/utils/carafe';
+	import { formatLineAmount, getEffectiveMilkMl } from '$lib/utils/carafe';
 	import { formatVolume } from '$lib/utils/units';
 
 	let carafeFilter = $state<'all' | CarafeId>('all');
@@ -32,7 +32,14 @@
 	let selectedSizes = $state<Record<string, DrinkSize>>({});
 
 	const unit = $derived(appStore.state.settings.unit);
+	const displayMode = $derived(appStore.state.settings.displayMode);
 	const summary = $derived(appStore.carafeSummary);
+
+	function formatAmount(ml: number, carafeId: CarafeId): string {
+		return displayMode === 'lines'
+			? formatLineAmount(ml, appStore.state.carafes[carafeId])
+			: formatVolume(ml, unit);
+	}
 
 	function getSelectedSize(drinkId: string, defaultSize: DrinkSize): DrinkSize {
 		return selectedSizes[drinkId] ?? defaultSize;
@@ -98,7 +105,7 @@
 							<span class="badge preset-filled-surface-800-200 text-[10px] px-1.5 py-0">
 								{fav.size}
 							</span>
-							<span class="text-xs opacity-80 tabular-nums">{formatVolume(fav.ml, unit)}</span>
+							<span class="text-xs opacity-80 tabular-nums">{formatAmount(fav.ml, fav.drink.carafe)}</span>
 						</button>
 					{/each}
 				</div>
@@ -247,9 +254,9 @@
 					<!-- Bottom readout + Add button -->
 					<div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-200-800/70">
 						<div>
-							<div class="flex items-center gap-1.5">
+							<div class="flex items-center gap-1.5 flex-wrap">
 								<span class="text-lg font-extrabold tabular-nums">
-									{formatVolume(effective.ml, unit)}
+									{formatAmount(effective.ml, drink.carafe)}
 								</span>
 								{#if effective.isProfileOverride}
 									<span class="badge preset-tonal-tertiary text-[10px] font-semibold">Custom</span>
@@ -262,6 +269,11 @@
 									<span class="badge preset-tonal-warning text-[10px] font-semibold">Est.</span>
 								{/if}
 							</div>
+							{#if displayMode === 'lines'}
+								<span class="text-[11px] text-surface-500 tabular-nums">
+									~{formatVolume(effective.ml, unit)}
+								</span>
+							{/if}
 						</div>
 
 						<button
@@ -377,8 +389,16 @@
 									</p>
 								</div>
 								<p class="text-xs text-surface-600-400 tabular-nums pl-3.5">
-									{formatVolume(item.unitMl, unit)} × {item.quantity} =
-									<strong>{formatVolume(item.totalMl, unit)}</strong>
+									{#if displayMode === 'lines'}
+										{#if item.quantity === 1}
+											<strong>{formatAmount(item.totalMl, item.drink.carafe)}</strong>
+										{:else}
+											{item.quantity}× → <strong>{formatAmount(item.totalMl, item.drink.carafe)}</strong>
+										{/if}
+									{:else}
+										{formatVolume(item.unitMl, unit)} × {item.quantity} =
+										<strong>{formatVolume(item.totalMl, unit)}</strong>
+									{/if}
 									<span class="opacity-80">· Dial {FROTH_DIAL_CODES[item.drink.frothLevel]}</span>
 								</p>
 							</div>

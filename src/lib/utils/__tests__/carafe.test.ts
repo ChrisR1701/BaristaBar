@@ -5,8 +5,11 @@ import {
 	carafeLineToMl,
 	describeNotchGuidance,
 	formatCarafeLineLabel,
+	formatLineAmount,
 	getEffectiveMilkMl,
-	mlToCarafeLine
+	mlToCarafeLine,
+	mlToPourLine,
+	roundUpToHalfLine
 } from '$lib/utils/carafe';
 
 describe('carafe calculation engine', () => {
@@ -52,12 +55,12 @@ describe('carafe calculation engine', () => {
 		);
 
 		expect(summary.hot.status).toBe('below-min');
-		expect(summary.hot.minShortfallMl).toBe(25); // 50 min (Line 1) - 25
+		expect(summary.hot.minShortfallMl).toBe(33); // 58 min (Line 1) - 25
 	});
 
 	it('triggers overflow and packs into compact refill batches', () => {
 		const summary = calculateCarafePlans(
-			[{ id: '1', drinkId: 'latte-macchiato', size: 'M', quantity: 3 }], // 3 * 185 = 555 ml
+			[{ id: '1', drinkId: 'latte-macchiato', size: 'M', quantity: 3 }], // 3 * 173 = 519 ml
 			drinks,
 			carafes,
 			profile,
@@ -65,10 +68,10 @@ describe('carafe calculation engine', () => {
 		);
 
 		expect(summary.hot.status).toBe('overflow');
-		expect(summary.hot.overflowMl).toBe(555 + 15 - 300);
+		expect(summary.hot.overflowMl).toBe(519 + 15 - 345);
 		expect(summary.hot.batches.length).toBe(3);
-		expect(summary.hot.batches[0].rawMl).toBe(185);
-		expect(summary.hot.batches[0].recommendedPourMl).toBe(200);
+		expect(summary.hot.batches[0].rawMl).toBe(173);
+		expect(summary.hot.batches[0].recommendedPourMl).toBe(188);
 	});
 
 	it('packs two medium cappuccinos into one batch and spills the third into batch 2', () => {
@@ -88,18 +91,30 @@ describe('carafe calculation engine', () => {
 		expect(summary.hot.batches[1].rawMl).toBe(120);
 	});
 
-	it('converts accurately between ml and 1–5/MAX carafe lines', () => {
-		expect(mlToCarafeLine(50, carafes.hot)).toBe(1);
-		expect(mlToCarafeLine(125, carafes.hot)).toBe(2.5);
-		expect(mlToCarafeLine(300, carafes.hot)).toBe(6);
+	it('converts accurately between ml and 345 ml 1–5/MAX carafe lines', () => {
+		expect(mlToCarafeLine(58, carafes.hot)).toBe(1);
+		expect(mlToCarafeLine(115, carafes.hot)).toBe(2);
+		expect(mlToCarafeLine(345, carafes.hot)).toBe(6);
 
-		expect(carafeLineToMl(1, carafes.hot)).toBe(50);
-		expect(carafeLineToMl(3.5, carafes.hot)).toBe(175);
-		expect(carafeLineToMl(6, carafes.hot)).toBe(300);
+		expect(carafeLineToMl(1, carafes.hot)).toBe(58);
+		expect(carafeLineToMl(2, carafes.hot)).toBe(115);
+		expect(carafeLineToMl(6, carafes.hot)).toBe(345);
+	});
 
-		expect(formatCarafeLineLabel(150, carafes.hot)).toBe('Line 3');
-		expect(formatCarafeLineLabel(125, carafes.hot)).toBe('Line 2.5');
-		expect(formatCarafeLineLabel(300, carafes.hot)).toBe('MAX');
+	it('rounds pour lines up to practical 0.5-line increments (e.g. 2.1 -> 2.5)', () => {
+		expect(roundUpToHalfLine(2.0)).toBe(2);
+		expect(roundUpToHalfLine(2.04)).toBe(2);
+		expect(roundUpToHalfLine(2.1)).toBe(2.5);
+		expect(roundUpToHalfLine(2.5)).toBe(2.5);
+		expect(roundUpToHalfLine(2.6)).toBe(3);
+
+		// 120 ml on a 345 ml carafe is ~2.09 lines -> rounds up cleanly to 2.5
+		expect(mlToPourLine(120, carafes.hot)).toBe(2.5);
+		expect(formatCarafeLineLabel(120, carafes.hot)).toBe('Line 2.5');
+		expect(formatLineAmount(120, carafes.hot)).toBe('2.5 lines');
+		expect(formatLineAmount(58, carafes.hot)).toBe('1 line');
+		expect(formatCarafeLineLabel(345, carafes.hot)).toBe('MAX');
+		expect(formatLineAmount(345, carafes.hot)).toBe('MAX');
 	});
 
 	it('respects profile size overrides', () => {
@@ -113,10 +128,10 @@ describe('carafe calculation engine', () => {
 		expect(effective.isProfileOverride).toBe(true);
 	});
 
-	it('produces clear 1–5 and MAX carafe line guidance text', () => {
-		expect(describeNotchGuidance(102, carafes.hot, 'ml')).toContain('Line 2');
-		expect(describeNotchGuidance(125, carafes.hot, 'ml')).toContain('halfway between Line 2 and Line 3');
-		expect(describeNotchGuidance(296, carafes.hot, 'ml')).toContain('MAX line');
-		expect(describeNotchGuidance(340, carafes.hot, 'ml')).toContain('Exceeds MAX');
+	it('produces clean whole and half-line guidance text', () => {
+		expect(describeNotchGuidance(115, carafes.hot, 'ml')).toContain('Fill right to Line 2');
+		expect(describeNotchGuidance(120, carafes.hot, 'ml')).toContain('halfway between Line 2 and Line 3');
+		expect(describeNotchGuidance(335, carafes.hot, 'ml')).toContain('MAX line');
+		expect(describeNotchGuidance(370, carafes.hot, 'ml')).toContain('Exceeds MAX');
 	});
 });

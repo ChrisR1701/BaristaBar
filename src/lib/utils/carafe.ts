@@ -139,27 +139,59 @@ export function getSortedNotches(carafe: CarafeConfig): number[] {
 		.sort((a, b) => a - b);
 }
 
-/**
- * Converts a liquid volume (ml) into the carafe's printed numerical scale
- * (e.g. 0 to 6 where 1..5 are the numbered marks and 6 is MAX).
- */
-export function mlToCarafeLine(ml: number, carafe: CarafeConfig): number {
+function mlToExactCarafeLine(ml: number, carafe: CarafeConfig): number {
 	if (ml <= 0) return 0;
 	const stops = [0, ...getSortedNotches(carafe), carafe.maxMl];
 	const maxLine = stops.length - 1;
 	if (ml >= carafe.maxMl) {
 		const topStep = Math.max(1, stops[maxLine] - stops[maxLine - 1]);
-		return Math.round((maxLine + (ml - carafe.maxMl) / topStep) * 10) / 10;
+		return maxLine + (ml - carafe.maxMl) / topStep;
 	}
 	for (let i = 0; i < stops.length - 1; i++) {
 		const low = stops[i];
 		const high = stops[i + 1];
 		if (ml >= low && ml <= high) {
 			const frac = high > low ? (ml - low) / (high - low) : 0;
-			return Math.round((i + frac) * 10) / 10;
+			return i + frac;
 		}
 	}
 	return 0;
+}
+
+/**
+ * Converts a liquid volume (ml) into the carafe's printed numerical scale
+ * to 0.1-line precision (e.g. 0 to 6 where 1..5 are numbered marks and 6 is MAX).
+ */
+export function mlToCarafeLine(ml: number, carafe: CarafeConfig): number {
+	return Math.round(mlToExactCarafeLine(ml, carafe) * 10) / 10;
+}
+
+/**
+ * Rounds a carafe line reading UP to the nearest practical 0.5-line increment
+ * (e.g. 2.1 -> 2.5, 2.6 -> 3), snapping tiny overages (<= 0.05 line) cleanly
+ * to the exact mark so a drink right on Line 2 doesn't jump to 2.5.
+ */
+export function roundUpToHalfLine(line: number, snapTolerance = 0.05): number {
+	if (!Number.isFinite(line) || line <= 0) return 0;
+	const snapped = Math.floor(line * 2) / 2;
+	if (line - snapped <= snapTolerance) {
+		return snapped;
+	}
+	return Math.ceil(line * 2) / 2;
+}
+
+/**
+ * Converts a liquid volume (ml) into a practical half-line pour target
+ * (0.5, 1, 1.5, 2, 2.5, ..., 5.5, MAX).
+ */
+export function mlToPourLine(ml: number, carafe: CarafeConfig): number {
+	if (ml <= 0) return 0;
+	const exact = mlToExactCarafeLine(ml, carafe);
+	const maxLine = getSortedNotches(carafe).length + 1;
+	if (ml > carafe.maxMl) {
+		return Math.max(maxLine + 0.5, roundUpToHalfLine(exact));
+	}
+	return Math.min(maxLine, roundUpToHalfLine(exact));
 }
 
 /**
@@ -184,11 +216,23 @@ export function formatCarafeLineLabel(ml: number, carafe: CarafeConfig): string 
 	if (ml <= 0) return 'Empty';
 	const stops = getSortedNotches(carafe);
 	const maxLine = stops.length + 1;
-	const line = mlToCarafeLine(ml, carafe);
-	if (Math.abs(line - maxLine) <= 0.15) return 'MAX';
-	if (line > maxLine) return `> MAX`;
+	const line = mlToPourLine(ml, carafe);
+	if (line === maxLine) return 'MAX';
+	if (line > maxLine) return '> MAX';
 	const rounded = Number.isInteger(line) ? `${line}` : line.toFixed(1);
 	return `Line ${rounded}`;
+}
+
+export function formatLineAmount(ml: number, carafe: CarafeConfig): string {
+	if (ml <= 0) return '0 lines';
+	const stops = getSortedNotches(carafe);
+	const maxLine = stops.length + 1;
+	const line = mlToPourLine(ml, carafe);
+	if (line === maxLine) return 'MAX';
+	if (line > maxLine) return '> MAX';
+	if (line === 1) return '1 line';
+	const formatted = Number.isInteger(line) ? `${line}` : line.toFixed(1);
+	return `${formatted} lines`;
 }
 
 export function describeNotchGuidance(
@@ -205,59 +249,36 @@ export function describeNotchGuidance(
 	}
 
 	const sortedNotches = getSortedNotches(carafe);
+	const maxLine = sortedNotches.length + 1;
 
 	if (targetMl < carafe.minMl) {
 		const firstLabel = sortedNotches.length > 0 ? 'Line 1' : formatVolume(carafe.minMl, unit);
-		return `Below ${firstLabel} (${formatVolume(carafe.minMl, unit)}) — top up slightly so the intake straw stays submerged.`;
-	}
-
-	const tolerance = 8;
-
-	if (Math.abs(targetMl - carafe.maxMl) <= tolerance) {
-		return `Fill right up to the MAX line (${formatVolume(carafe.maxMl, unit)}).`;
-	}
-
-	for (let i = 0; i < sortedNotches.length; i++) {
-		const notch = sortedNotches[i];
-		if (Math.abs(targetMl - notch) <= tolerance) {
-			return `Fill right to Line ${i + 1} (${formatVolume(notch, unit)}).`;
-		}
+		return `Below ${firstLabel} — fill up to ${firstLabel} so the intake straw stays submerged.`;
 	}
 
 	if (sortedNotches.length === 0) {
 		return `Fill to ${formatVolume(targetMl, unit)} (${Math.round((targetMl / carafe.maxMl) * 100)}% full).`;
 	}
 
-	const firstNotch = sortedNotches[0];
-	if (targetMl < firstNotch) {
-		return `Fill just below Line 1 (${formatVolume(firstNotch, unit)}).`;
+	const pourLine = mlToPourLine(targetMl, carafe);
+
+	if (pourLine >= maxLine) {
+		return `Fill right up to the MAX line.`;
 	}
 
-	for (let i = 0; i < sortedNotches.length - 1; i++) {
-		const lower = sortedNotches[i];
-		const upper = sortedNotches[i + 1];
-		if (targetMl > lower && targetMl < upper) {
-			const ratio = (targetMl - lower) / (upper - lower);
-			if (ratio < 0.35) {
-				return `Fill just above Line ${i + 1}.`;
-			}
-			if (ratio > 0.65) {
-				return `Fill just below Line ${i + 2}.`;
-			}
-			return `Fill halfway between Line ${i + 1} and Line ${i + 2}.`;
-		}
+	if (Number.isInteger(pourLine)) {
+		return `Fill right to Line ${pourLine}.`;
 	}
 
-	const topLineNum = sortedNotches.length;
-	const topNotch = sortedNotches[topLineNum - 1];
-	const ratio = (targetMl - topNotch) / Math.max(1, carafe.maxMl - topNotch);
-	if (ratio < 0.35) {
-		return `Fill just above Line ${topLineNum}.`;
+	const lower = Math.floor(pourLine);
+	const upper = Math.ceil(pourLine);
+	if (lower === 0) {
+		return `Fill halfway to Line 1 (or up to Line 1 so the intake straw stays submerged).`;
 	}
-	if (ratio > 0.65) {
-		return `Fill just below MAX.`;
+	if (upper >= maxLine) {
+		return `Fill halfway between Line ${lower} and MAX.`;
 	}
-	return `Fill halfway between Line ${topLineNum} and MAX.`;
+	return `Fill halfway between Line ${lower} and Line ${upper}.`;
 }
 
 function buildSingleCarafePlan(

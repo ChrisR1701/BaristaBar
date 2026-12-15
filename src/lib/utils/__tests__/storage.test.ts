@@ -38,8 +38,8 @@ describe('storage serialization & backup validation', () => {
 
 		const parsed = parseAndValidateImportJson(exportStateJson(legacy));
 		expect(parsed.ok).toBe(true);
-		expect(parsed.state?.carafes.hot.maxMl).toBe(300);
-		expect(parsed.state?.carafes.hot.notchesMl).toEqual([50, 100, 150, 200, 250]);
+		expect(parsed.state?.carafes.hot.maxMl).toBe(345);
+		expect(parsed.state?.carafes.hot.notchesMl).toEqual([58, 115, 173, 230, 288]);
 
 		const coolClean = parsed.state?.maintenanceTasks.find((t) => t.id === 'cool-carafe-clean');
 		const hotClean = parsed.state?.maintenanceTasks.find((t) => t.id === 'hot-carafe-clean');
@@ -49,21 +49,29 @@ describe('storage serialization & backup validation', () => {
 		expect(dripTray?.intervalDays).toBe(3);
 	});
 
-	it('imports legacy backups containing emptyWeightGrams and lacking grinder/onboarding state', () => {
+	it('imports legacy backups containing 300 ml carafes, emptyWeightGrams, and lacking grinder/onboarding/displayMode', () => {
 		const fresh = createDefaultState('2026-12-15T00:00:00Z');
 		expect(fresh.onboardingCompleted).toBe(false);
+		expect(fresh.settings.displayMode).toBe('lines');
 
 		const legacyObj = JSON.parse(exportStateJson(fresh));
+		legacyObj.carafes.hot.maxMl = 300;
+		legacyObj.carafes.hot.minMl = 50;
+		legacyObj.carafes.hot.notchesMl = [50, 100, 150, 200, 250];
 		legacyObj.carafes.hot.emptyWeightGrams = 225;
 		legacyObj.carafes.cool.emptyWeightGrams = 220;
 		delete legacyObj.grinder;
 		delete legacyObj.onboardingCompleted;
+		delete legacyObj.settings.displayMode;
 
 		const parsed = parseAndValidateImportJson(JSON.stringify(legacyObj));
 		expect(parsed.ok).toBe(true);
+		expect(parsed.state?.carafes.hot.maxMl).toBe(345);
+		expect(parsed.state?.carafes.hot.notchesMl).toEqual([58, 115, 173, 230, 288]);
 		expect('emptyWeightGrams' in (parsed.state?.carafes.hot ?? {})).toBe(false);
 		expect(parsed.state?.grinder.beans.length).toBeGreaterThan(0);
 		expect(parsed.state?.grinder.activeBeanId).toBe(parsed.state?.grinder.beans[0].id);
 		expect(parsed.state?.onboardingCompleted).toBe(true);
+		expect(parsed.state?.settings.displayMode).toBe('lines');
 	});
 });

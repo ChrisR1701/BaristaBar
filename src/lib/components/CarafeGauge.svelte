@@ -3,10 +3,12 @@
 	import { appStore } from '$lib/stores/appState.svelte';
 	import { FROTH_DIAL_CODES, type VolumeUnit } from '$lib/types/domain';
 	import {
+		carafeLineToMl,
 		describeNotchGuidance,
 		formatCarafeLineLabel,
+		formatLineAmount,
 		getSortedNotches,
-		mlToCarafeLine,
+		mlToPourLine,
 		type CarafePlan
 	} from '$lib/utils/carafe';
 	import { formatVolume } from '$lib/utils/units';
@@ -21,6 +23,7 @@
 
 	const isHot = $derived(plan.carafe.id === 'hot');
 	const isDark = $derived(appStore.state.settings.themeMode === 'dark');
+	const displayMode = $derived(appStore.state.settings.displayMode);
 	const maxColor = $derived(
 		plan.status === 'overflow'
 			? isDark
@@ -41,7 +44,14 @@
 	);
 	const guidance = $derived(describeNotchGuidance(plan.targetMl, plan.carafe, unit));
 	const lineLabel = $derived(formatCarafeLineLabel(plan.targetMl, plan.carafe));
-	const targetLineNum = $derived(mlToCarafeLine(plan.targetMl, plan.carafe));
+	const targetLineNum = $derived(mlToPourLine(plan.targetMl, plan.carafe));
+	const displayTargetMl = $derived(
+		plan.targetMl <= 0
+			? 0
+			: plan.status === 'overflow'
+				? plan.targetMl
+				: Math.min(plan.carafe.maxMl, carafeLineToMl(targetLineNum, plan.carafe))
+	);
 	const requiredDials = $derived.by(() => {
 		const order = ['MIN', 'MED', 'MAX'] as const;
 		const set = new Set(plan.items.map((it) => FROTH_DIAL_CODES[it.drink.frothLevel]));
@@ -65,7 +75,7 @@
 
 	const CHAMBER_CLIP_BOTTOM = 278;
 
-	const liquidTopY = $derived(mlToY(plan.targetMl));
+	const liquidTopY = $derived(mlToY(displayTargetMl));
 	const rawTopY = $derived(mlToY(plan.rawMl));
 	const liquidHeight = $derived(Math.max(0, CHAMBER_CLIP_BOTTOM - liquidTopY));
 	const bufferHeight = $derived(Math.max(0, rawTopY - liquidTopY));
@@ -455,7 +465,7 @@
 				{#each sortedNotches as notch, i (notch)}
 					{@const y = mlToY(notch)}
 					{@const lineNum = i + 1}
-					{@const isActive = plan.targetMl > 0 && Math.abs(targetLineNum - lineNum) <= 0.35}
+					{@const isActive = plan.targetMl > 0 && targetLineNum === lineNum}
 					{@const tickStroke = isActive
 						? isDark
 							? 'var(--color-surface-50)'
@@ -612,11 +622,21 @@
 								? 'text-primary-600-400'
 								: 'text-secondary-600-400'}"
 					>
-						{plan.targetMl > 0 ? lineLabel : formatVolume(0, unit)}
+						{#if plan.targetMl <= 0}
+							{displayMode === 'lines' ? 'Empty' : formatVolume(0, unit)}
+						{:else if displayMode === 'lines'}
+							{lineLabel}
+						{:else}
+							{formatVolume(plan.targetMl, unit)}
+						{/if}
 					</span>
 					{#if plan.targetMl > 0}
 						<span class="text-sm font-bold text-surface-700-300 tabular-nums">
-							({formatVolume(plan.targetMl, unit)})
+							{#if displayMode === 'lines'}
+								(~{formatVolume(plan.targetMl, unit)})
+							{:else}
+								({lineLabel})
+							{/if}
 						</span>
 					{/if}
 				</div>
@@ -625,11 +645,15 @@
 			{#if plan.rawMl > 0}
 				<div class="flex flex-wrap gap-1.5 text-xs tabular-nums">
 					<span class="badge preset-tonal-surface">
-						Drinks: {formatVolume(plan.rawMl, unit)}
+						Drinks: {displayMode === 'lines'
+							? formatLineAmount(plan.rawMl, plan.carafe)
+							: formatVolume(plan.rawMl, unit)}
 					</span>
 					{#if plan.bufferMl > 0}
 						<span class="badge preset-tonal-surface">
-							+ {formatVolume(plan.bufferMl, unit)} buffer
+							{displayMode === 'lines'
+								? '+ intake buffer'
+								: `+ ${formatVolume(plan.bufferMl, unit)} buffer`}
 						</span>
 					{/if}
 					{#if requiredDials.length > 0}
@@ -648,7 +672,11 @@
 
 			{#if plan.status === 'below-min'}
 				<div class="rounded-lg preset-tonal-warning p-2.5 text-xs">
-					Pour at least to <strong>Line 1</strong> (<strong class="tabular-nums">{formatVolume(plan.carafe.minMl, unit)}</strong>) so the intake straw stays submerged.
+					Pour at least to <strong>Line 1</strong>
+					{#if displayMode === 'ml'}
+						(<strong class="tabular-nums">{formatVolume(plan.carafe.minMl, unit)}</strong>)
+					{/if}
+					so the intake straw stays submerged.
 				</div>
 			{/if}
 		</div>
@@ -682,7 +710,9 @@
 					<span>Split into {plan.batches.length} Carafe Batches</span>
 				</div>
 				<span class="text-xs text-surface-600-400 tabular-nums">
-					Over by {formatVolume(plan.overflowMl, unit)}
+					Over by {displayMode === 'lines'
+						? formatLineAmount(plan.overflowMl, plan.carafe)
+						: formatVolume(plan.overflowMl, unit)}
 				</span>
 			</div>
 
@@ -700,7 +730,11 @@
 							</p>
 						</div>
 						<span class="badge preset-filled-primary-500 text-xs font-bold tabular-nums shrink-0">
-							{formatCarafeLineLabel(batch.recommendedPourMl, plan.carafe)} · {formatVolume(batch.recommendedPourMl, unit)}
+							{#if displayMode === 'lines'}
+								{formatCarafeLineLabel(batch.recommendedPourMl, plan.carafe)}
+							{:else}
+								{formatCarafeLineLabel(batch.recommendedPourMl, plan.carafe)} · {formatVolume(batch.recommendedPourMl, unit)}
+							{/if}
 						</span>
 					</div>
 				{/each}

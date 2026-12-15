@@ -21,6 +21,7 @@ import type {
 	ShotTaste,
 	ThemeMode,
 	UserProfile,
+	VolumeDisplayMode,
 	VolumeUnit
 } from '$lib/types/domain';
 import { mergeCalibration } from '$lib/utils/calibration';
@@ -605,6 +606,11 @@ class AppStore {
 
 	setUnit(unit: VolumeUnit) {
 		this.state.settings.unit = unit;
+		this.persist();
+	}
+
+	setDisplayMode(mode: VolumeDisplayMode) {
+		this.state.settings.displayMode = mode;
 		this.persist();
 	}
 

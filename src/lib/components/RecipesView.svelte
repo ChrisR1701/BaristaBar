@@ -19,6 +19,7 @@
 		type CarafeId,
 		type DrinkRecipe
 	} from '$lib/types/domain';
+	import { formatLineAmount } from '$lib/utils/carafe';
 	import { formatVolume } from '$lib/utils/units';
 
 	let filter = $state<'all' | CarafeId>('all');
@@ -26,6 +27,13 @@
 	let editingDrink = $state<DrinkRecipe | null>(null);
 
 	const unit = $derived(appStore.state.settings.unit);
+	const displayMode = $derived(appStore.state.settings.displayMode);
+
+	function formatAmount(ml: number, carafeId: CarafeId): string {
+		return displayMode === 'lines'
+			? formatLineAmount(ml, appStore.state.carafes[carafeId])
+			: formatVolume(ml, unit);
+	}
 
 	const drinks = $derived(
 		appStore.state.drinks.filter((d) => filter === 'all' || d.carafe === filter)
@@ -186,8 +194,13 @@
 								{/if}
 							</div>
 							<p class="text-xs sm:text-sm font-bold tabular-nums mt-0.5">
-								{formatVolume(entry.ml, unit)}
+								{formatAmount(entry.ml, drink.carafe)}
 							</p>
+							{#if displayMode === 'lines'}
+								<p class="text-[10px] text-surface-500 tabular-nums">
+									~{formatVolume(entry.ml, unit)}
+								</p>
+							{/if}
 						</button>
 					{/each}
 				</div>
