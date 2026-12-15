@@ -1,8 +1,9 @@
 import { createDefaultState } from '$lib/data/defaults';
-import { resolvePresetId } from '$lib/data/machines';
+import { hydrateCustomMachineTemplate } from '$lib/data/machines';
 import type {
 	AppState,
 	CarafeConfig,
+	CustomMachineTemplate,
 	DrinkRecipe,
 	DrinkSize,
 	GrinderDialSpec,
@@ -125,7 +126,7 @@ export function validateAppState(candidate: unknown): {
 		const electronic = rawDial && typeof rawDial.electronic === 'boolean' ? rawDial.electronic : undefined;
 		const resolvedPresetId =
 			typeof rawMachine.presetId === 'string' && rawMachine.presetId.trim()
-				? resolvePresetId(rawMachine.presetId.trim())
+				? rawMachine.presetId.trim()
 				: fallback.machine.presetId;
 
 		return {
@@ -360,9 +361,16 @@ export function validateAppState(candidate: unknown): {
 			? candidate.activeProfileId
 			: (candidate.profiles[0] as { id: string }).id;
 
+	const hydratedTemplates: CustomMachineTemplate[] = Array.isArray(candidate.machineTemplates)
+		? candidate.machineTemplates
+				.map((t) => hydrateCustomMachineTemplate(t))
+				.filter((t): t is CustomMachineTemplate => t !== null)
+		: [];
+
 	const hydrated: AppState = {
 		schemaVersion: 1,
 		machine: hydratedMachine,
+		machineTemplates: hydratedTemplates,
 		carafes: {
 			hot: upgradeCarafeIfLegacyDefault(candidate.carafes.hot, fallback.carafes.hot),
 			cool: upgradeCarafeIfLegacyDefault(candidate.carafes.cool, fallback.carafes.cool)

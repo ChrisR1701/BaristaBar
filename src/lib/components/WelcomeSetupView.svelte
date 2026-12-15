@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { SegmentedControl, Steps, Switch } from '@skeletonlabs/skeleton-svelte';
+	import { SegmentedControl, Steps } from '@skeletonlabs/skeleton-svelte';
 	import {
 		ArrowLeft,
 		ArrowRight,
@@ -20,6 +20,9 @@
 		Wrench
 	} from 'lucide-svelte';
 	import BrandVisual from '$lib/components/BrandVisual.svelte';
+	import MachineTemplateCreator, {
+		type MachineTemplateDraft
+	} from '$lib/components/MachineTemplateCreator.svelte';
 	import MachineVisual from '$lib/components/MachineVisual.svelte';
 	import ProfileIcon, {
 		PROFILE_ICON_KEYS,
@@ -33,13 +36,14 @@
 		getPresetsForBrand,
 		isDrinkSupportedByPreset,
 		MACHINE_BRANDS,
-		MILK_SYSTEM_LABELS,
 		type MachineBrandId
 	} from '$lib/data/machines';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
 		DRINK_SIZES,
 		ROAST_LEVEL_OPTIONS,
+		type CarafeConfig,
+		type CarafeId,
 		type DrinkSize,
 		type FavoritePreset,
 		type GrinderDialSpec,
@@ -58,6 +62,7 @@
 	import { formatVolume } from '$lib/utils/units';
 
 	const unit = $derived(appStore.state.settings.unit);
+	const savedTemplates = $derived(appStore.state.machineTemplates);
 
 	const setupSteps = [
 		{ id: 'welcome', label: 'Welcome' },
@@ -71,75 +76,85 @@
 	// 0-indexed step for Skeleton's Steps control
 	let step = $state(0);
 
-	// Step 2 & 3: Brand & Machine Selection
+	// Step 2 & 3: Brand & Machine Selection / Template Creator
 	let selectedPresetId = $state(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID);
 	let selectedBrandId = $state<MachineBrandId>(
-		getBrandForPreset(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
+		getBrandForPreset(
+			appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID,
+			appStore.state.machineTemplates
+		)
 	);
-	let customMachineName = $state(
-		appStore.state.machine.presetId === 'custom-machine' ? appStore.state.machine.name : ''
+	let creatingNewTemplate = $state(
+		getBrandForPreset(
+			appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID,
+			appStore.state.machineTemplates
+		) === 'custom' && appStore.state.machineTemplates.length === 0
 	);
-	let customMilkSystem = $state<MilkSystemType>(appStore.state.machine.milkSystem);
-	let customDirectFromCarton = $state(appStore.state.machine.directFromCarton);
-	let customGrinderMax = $state(appStore.state.machine.grinderDial.max);
-	let customGrinderStep = $state<0.5 | 1>(appStore.state.machine.grinderDial.step);
-	let customContainerMaxMl = $state(appStore.state.carafes.hot.maxMl);
+	let customTemplateDraft = $state<MachineTemplateDraft | null>(null);
 
+	const isUsingCreator = $derived(selectedBrandId === 'custom' && creatingNewTemplate);
 	const activeBrandMeta = $derived(getBrandMeta(selectedBrandId));
-	const brandPresets = $derived(getPresetsForBrand(selectedBrandId));
-	const activePreset = $derived(getMachinePreset(selectedPresetId));
+	const brandPresets = $derived(getPresetsForBrand(selectedBrandId, savedTemplates));
+	const activePreset = $derived(getMachinePreset(selectedPresetId, savedTemplates));
+
 	const activeMilkSystem = $derived<MilkSystemType>(
-		selectedPresetId === 'custom-machine' ? customMilkSystem : activePreset.milkSystem
+		isUsingCreator && customTemplateDraft
+			? customTemplateDraft.milkSystem
+			: activePreset.milkSystem
 	);
 	const activeDial = $derived<GrinderDialSpec>(
-		selectedPresetId === 'custom-machine'
-			? {
-					min: 1,
-					max: Math.max(3, Math.min(20, Math.round(customGrinderMax || 7))),
-					step: customGrinderStep,
-					settlingBrews: 3
-				}
+		isUsingCreator && customTemplateDraft
+			? customTemplateDraft.grinderDial
 			: activePreset.grinderDial
 	);
-	const activeCarafes = $derived(activePreset.carafes);
+	const activeCarafes = $derived<Record<CarafeId, CarafeConfig>>(
+		isUsingCreator && customTemplateDraft
+			? { hot: customTemplateDraft.hotCarafe, cool: customTemplateDraft.coolCarafe }
+			: activePreset.carafes
+	);
 	const activeUseLines = $derived(
-		selectedPresetId !== 'custom-machine' &&
-			activePreset.defaultDisplayMode === 'lines' &&
-			activePreset.carafes.hot.notchesMl.length > 0
+		isUsingCreator && customTemplateDraft
+			? customTemplateDraft.defaultDisplayMode === 'lines' &&
+					customTemplateDraft.hotCarafe.notchesMl.length > 0
+			: activePreset.defaultDisplayMode === 'lines' &&
+					activePreset.carafes.hot.notchesMl.length > 0
 	);
 
 	function selectBrand(brandId: MachineBrandId) {
 		selectedBrandId = brandId;
-		const presets = getPresetsForBrand(brandId);
-		if (presets.length > 0 && !presets.some((p) => p.id === selectedPresetId)) {
-			selectPreset(presets[0].id);
+		if (brandId === 'delonghi') {
+			creatingNewTemplate = false;
+			selectPreset(DEFAULT_MACHINE_PRESET_ID);
+		} else {
+			const customPresets = getPresetsForBrand('custom', savedTemplates);
+			if (customPresets.length > 0) {
+				creatingNewTemplate = false;
+				if (!customPresets.some((p) => p.id === selectedPresetId)) {
+					selectPreset(customPresets[0].id);
+				}
+			} else {
+				creatingNewTemplate = true;
+			}
 		}
 	}
 
 	function selectPreset(presetId: string) {
 		selectedPresetId = presetId;
-		const preset = getMachinePreset(presetId);
+		creatingNewTemplate = false;
+		const preset = getMachinePreset(presetId, savedTemplates);
 		selectedBrandId = preset.brandId;
-		const nextDial: GrinderDialSpec =
-			presetId === 'custom-machine'
-				? {
-						min: 1,
-						max: Math.max(3, Math.min(20, Math.round(customGrinderMax || 7))),
-						step: customGrinderStep,
-						settlingBrews: 3
-					}
-				: preset.grinderDial;
-		grinderSetting = getRoastSuggestedDial(roastLevel, nextDial);
-		if (presetId === 'custom-machine') {
-			customMilkSystem = 'single-carafe';
-			customDirectFromCarton = false;
-			customGrinderMax = 7;
-			customGrinderStep = 0.5;
-			customContainerMaxMl = 350;
+		grinderSetting = getRoastSuggestedDial(roastLevel, preset.grinderDial);
+	}
+
+	function handleDraftChange(draft: MachineTemplateDraft) {
+		const prevMax = customTemplateDraft?.grinderDial.max;
+		customTemplateDraft = draft;
+		if (prevMax !== draft.grinderDial.max) {
+			grinderSetting = getRoastSuggestedDial(roastLevel, draft.grinderDial);
 		}
 	}
 
-	// Step 3: Profile & Appearance
+	// Step 4: Profile & Appearance
 	let profileName = $state(
 		appStore.activeProfile.name === 'Home Barista' ? '' : appStore.activeProfile.name
 	);
@@ -150,16 +165,20 @@
 	);
 	let themeMode = $state<ThemeMode>(appStore.state.settings.themeMode);
 
-	// Step 4: Favorite Quick Pours
+	// Step 5: Favorite Quick Pours
 	let defaultSize = $state<DrinkSize>('M');
 	let selectedMap = $state<Record<string, DrinkSize>>(
 		Object.fromEntries(appStore.activeProfile.favorites.map((f) => [f.drinkId, f.size]))
 	);
 
 	const visibleSetupDrinks = $derived(
-		appStore.state.drinks.filter((d) =>
-			isDrinkSupportedByPreset(d, selectedPresetId, customMilkSystem)
-		)
+		appStore.state.drinks.filter((d) => {
+			if (d.isCustom) return true;
+			if (isUsingCreator && customTemplateDraft) {
+				return customTemplateDraft.supportedDrinkIds.includes(d.id);
+			}
+			return isDrinkSupportedByPreset(d, selectedPresetId, savedTemplates);
+		})
 	);
 
 	const selectedFavorites = $derived<FavoritePreset[]>(
@@ -191,7 +210,7 @@
 		selectedMap = next;
 	}
 
-	// Step 5: Current Beans & Grinder Starting Point
+	// Step 6: Current Beans & Grinder Starting Point
 	let beanName = $state(
 		appStore.activeBean.name === 'House Espresso Beans' ? '' : appStore.activeBean.name
 	);
@@ -236,18 +255,8 @@
 
 	function handleFinish() {
 		appStore.completeOnboarding({
-			machinePresetId: selectedPresetId,
-			customMachine:
-				selectedPresetId === 'custom-machine'
-					? {
-							name: customMachineName,
-							milkSystem: customMilkSystem,
-							directFromCarton: customDirectFromCarton,
-							grinderMax: customGrinderMax,
-							grinderStep: customGrinderStep,
-							containerMaxMl: customContainerMaxMl
-						}
-					: undefined,
+			machinePresetId: isUsingCreator ? undefined : selectedPresetId,
+			customTemplate: isUsingCreator && customTemplateDraft ? customTemplateDraft : undefined,
 			profileName: profileName.trim() || 'Home Barista',
 			avatarEmoji: avatarIcon,
 			themeMode,
@@ -440,7 +449,7 @@
 			</p>
 		</Steps.Content>
 
-		<!-- STEP 2: Visual Brand Selection -->
+		<!-- STEP 2: Visual Brand / Template Choice -->
 		<Steps.Content index={1} class="step-panel space-y-6">
 			<div class="space-y-1.5">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
@@ -448,21 +457,21 @@
 					Brand
 				</span>
 				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-					Choose your coffee brand
+					Choose your coffee machine
 				</h1>
 				<p class="text-sm text-surface-600-400">
-					Tap your machine’s brand to see matching models.
+					Pick the calibrated De’Longhi Magnifica Duo or create a template for any espresso machine.
 				</p>
 			</div>
 
 			<!-- Visual Brand Cards Grid -->
-			<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
 				{#each MACHINE_BRANDS as brand (brand.id)}
 					{@const isSelected = selectedBrandId === brand.id}
-					{@const modelCount = getPresetsForBrand(brand.id).length}
+					{@const modelCount = getPresetsForBrand(brand.id, savedTemplates).length}
 					<button
 						type="button"
-						class="card border p-2.5 text-left space-y-2.5 cursor-pointer transition-all overflow-hidden {isSelected
+						class="card border p-3 text-left space-y-3 cursor-pointer transition-all overflow-hidden {isSelected
 							? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/50 shadow-md'
 							: 'border-surface-200-800 bg-surface-100-900/75 hover:border-surface-400-600'}"
 						onclick={() => selectBrand(brand.id)}
@@ -478,37 +487,62 @@
 							{/if}
 						</div>
 						<div class="px-1 space-y-0.5">
-							<div class="flex items-center justify-between gap-1">
-								<h3 class="font-bold text-sm truncate">{brand.name}</h3>
+							<div class="flex items-center justify-between gap-2">
+								<h3 class="font-bold text-base truncate">{brand.name}</h3>
 								<span class="badge preset-tonal-surface text-[10px] font-semibold shrink-0">
-									{brand.id === 'custom' ? 'Any' : `${modelCount}`}
+									{brand.id === 'custom'
+										? modelCount === 0
+											? 'Create'
+											: `${modelCount} saved`
+										: 'Verified'}
 								</span>
 							</div>
-							<p class="text-[11px] text-surface-600-400 truncate">{brand.tagline}</p>
+							<p class="text-xs text-surface-600-400 truncate">{brand.tagline}</p>
 						</div>
 					</button>
 				{/each}
 			</div>
 		</Steps.Content>
 
-		<!-- STEP 3: Visual Machine Selection (filtered to selected brand) -->
+		<!-- STEP 3: Visual Machine Selection or Inline Template Creator -->
 		<Steps.Content index={2} class="step-panel space-y-6">
-			<div class="space-y-1.5">
-				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
-					<Cpu class="h-3.5 w-3.5" />
-					{activeBrandMeta.name}
-				</span>
-				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-					{selectedBrandId === 'custom' ? 'Configure your machine' : 'Pick your machine'}
-				</h1>
-				<p class="text-sm text-surface-600-400">
-					{selectedBrandId === 'custom'
-						? 'Choose your milk system and grinder dial range.'
-						: 'Select the model closest to yours — you can tweak any setting later.'}
-				</p>
+			<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+				<div class="space-y-1.5">
+					<span class="badge preset-tonal-primary text-xs font-bold gap-1">
+						<Cpu class="h-3.5 w-3.5" />
+						{activeBrandMeta.name}
+					</span>
+					<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+						{isUsingCreator
+							? 'Create your machine template'
+							: selectedBrandId === 'custom'
+								? 'Pick or create a template'
+								: 'De’Longhi Magnifica Duo'}
+					</h1>
+					<p class="text-sm text-surface-600-400">
+						{isUsingCreator
+							? 'Set up your milk system, container size, grinder dial, and supported drinks — saved as a reusable template.'
+							: 'Calibrated for the Magnifica Duo Hot & Cool carafes — you can fine-tune anything later.'}
+					</p>
+				</div>
+
+				{#if selectedBrandId === 'custom' && brandPresets.length > 0}
+					<button
+						type="button"
+						class="btn btn-sm preset-tonal-primary font-semibold self-start sm:self-auto"
+						onclick={() => (creatingNewTemplate = !creatingNewTemplate)}
+					>
+						{#if creatingNewTemplate}
+							<span>Pick Saved Template ({brandPresets.length})</span>
+						{:else}
+							<Plus class="h-4 w-4" />
+							<span>Create New</span>
+						{/if}
+					</button>
+				{/if}
 			</div>
 
-			{#if selectedBrandId !== 'custom'}
+			{#if !isUsingCreator && brandPresets.length > 0}
 				<!-- Visual Machine Preset Cards -->
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
 					{#each brandPresets as preset (preset.id)}
@@ -531,7 +565,11 @@
 								{/if}
 							</div>
 							<div class="px-0.5 space-y-1">
-								<h3 class="font-bold text-base leading-snug">{preset.name}</h3>
+								<h3 class="font-bold text-base leading-snug">
+									{preset.isCustomTemplate && preset.brand !== 'Custom'
+										? `${preset.brand} ${preset.name}`
+										: preset.name}
+								</h3>
 								<p class="text-xs font-semibold text-primary-600-400">{preset.shortTag}</p>
 							</div>
 						</button>
@@ -583,116 +621,9 @@
 					</div>
 				</div>
 			{:else}
-				<!-- Live Visual Custom Machine Configurator -->
-				<section class="card border border-primary-500/40 bg-surface-100-900/80 p-4 space-y-4">
-					<div class="max-w-xs mx-auto">
-						<MachineVisual presetId="custom-machine" milkSystem={customMilkSystem} class="w-full h-auto rounded-xl" />
-					</div>
-
-					<label class="label space-y-1">
-						<span class="label-text text-xs font-semibold">Machine Name</span>
-						<input
-							type="text"
-							class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
-							placeholder="e.g., Sage Barista, Gaggia Magenta, Krups..."
-							bind:value={customMachineName}
-						/>
-					</label>
-
-					<div class="space-y-1.5">
-						<span class="label-text text-xs font-semibold block">Milk System</span>
-						<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-							{#each (['dual-carafe', 'single-carafe', 'intake-tube'] as const) as sys (sys)}
-								<button
-									type="button"
-									class="rounded-xl border p-2.5 text-left cursor-pointer transition-all {customMilkSystem === sys
-										? 'border-primary-500 bg-primary-500/12 ring-1 ring-primary-500/50'
-										: 'border-surface-200-800 bg-surface-50-950/60 hover:border-surface-400-600'}"
-									onclick={() => {
-										customMilkSystem = sys;
-										if (sys === 'intake-tube') {
-											customContainerMaxMl = 500;
-											customDirectFromCarton = true;
-										}
-									}}
-								>
-									<p class="text-xs font-bold">{MILK_SYSTEM_LABELS[sys].title}</p>
-									<p class="text-[10px] text-surface-600-400 mt-0.5 leading-snug">
-										{MILK_SYSTEM_LABELS[sys].subtitle}
-									</p>
-								</button>
-							{/each}
-						</div>
-					</div>
-
-					{#if customMilkSystem === 'intake-tube'}
-						<Switch
-							checked={customDirectFromCarton}
-							onCheckedChange={(e) => (customDirectFromCarton = e.checked)}
-							class="flex items-center justify-between gap-3 py-1 cursor-pointer"
-						>
-							<div>
-								<Switch.Label class="text-xs font-semibold block">Draw direct from milk carton</Switch.Label>
-								<span class="text-[11px] text-surface-600-400">
-									No jug overflow cap — toggle anytime on the Brew Bar
-								</span>
-							</div>
-							<Switch.Control class="w-10 h-5 shrink-0">
-								<Switch.Thumb />
-							</Switch.Control>
-							<Switch.HiddenInput />
-						</Switch>
-					{/if}
-
-					<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-						<label class="label space-y-1">
-							<span class="label-text text-xs font-semibold">
-								{customMilkSystem === 'intake-tube' ? 'Jug Capacity (ml)' : 'Carafe MAX (ml)'}
-							</span>
-							<input
-								type="number"
-								min="100"
-								max="1500"
-								step="10"
-								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
-								bind:value={customContainerMaxMl}
-							/>
-						</label>
-						<label class="label space-y-1">
-							<span class="label-text text-xs font-semibold">Grinder Dial Max (1–N)</span>
-							<input
-								type="number"
-								min="3"
-								max="20"
-								step="1"
-								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
-								bind:value={customGrinderMax}
-							/>
-						</label>
-						<div class="space-y-1">
-							<span class="label-text text-xs font-semibold block">Dial Increments</span>
-							<div class="grid grid-cols-2 gap-1">
-								<button
-									type="button"
-									class="btn btn-sm text-xs font-semibold {customGrinderStep === 0.5
-										? 'preset-filled-primary-500'
-										: 'preset-tonal-surface'}"
-									onclick={() => (customGrinderStep = 0.5)}
-								>
-									0.5 steps
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm text-xs font-semibold {customGrinderStep === 1
-										? 'preset-filled-primary-500'
-										: 'preset-tonal-surface'}"
-									onclick={() => (customGrinderStep = 1)}
-								>
-									1.0 steps
-								</button>
-							</div>
-						</div>
-					</div>
+				<!-- Live Visual Inline Machine Template Creator -->
+				<section class="card border border-primary-500/40 bg-surface-100-900/80 p-4 sm:p-5">
+					<MachineTemplateCreator inline ondraftchange={handleDraftChange} />
 				</section>
 			{/if}
 		</Steps.Content>

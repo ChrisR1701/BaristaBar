@@ -14,7 +14,6 @@
 		Wrench,
 		X
 	} from 'lucide-svelte';
-	import { getMachinePreset } from '$lib/data/machines';
 	import { BLACK_COFFEE_SPECS, MILK_COMPATIBILITY_TABLE } from '$lib/data/manualReference';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import type { MaintenanceCategory, MaintenanceTask } from '$lib/types/domain';
@@ -29,7 +28,7 @@
 	let intervalBrews = $state(0);
 	let taskNotes = $state('');
 
-	const activePreset = $derived(getMachinePreset(appStore.state.machine.presetId));
+	const activePreset = $derived(appStore.activeMachinePreset);
 
 	const evaluatedTasks = $derived(
 		appStore.state.maintenanceTasks.map((task) => ({

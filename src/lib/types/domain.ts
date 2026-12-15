@@ -232,6 +232,25 @@ export interface MachineProfile {
 	notes: string;
 }
 
+export interface CustomMachineTemplate {
+	id: string;
+	brand: string;
+	name: string;
+	milkSystem: MilkSystemType;
+	directFromCarton: boolean;
+	defaultDisplayMode: VolumeDisplayMode;
+	grinderDial: GrinderDialSpec;
+	waterTankLiters?: number;
+	beanHopperGrams?: number;
+	hotCarafe: CarafeConfig;
+	coolCarafe: CarafeConfig;
+	supportedDrinkIds: string[];
+	supportsColdMilk: boolean;
+	milkNotes?: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
 export interface AppSettings {
 	unit: VolumeUnit;
 	displayMode: VolumeDisplayMode;
@@ -243,6 +262,7 @@ export interface AppSettings {
 export interface AppState {
 	schemaVersion: 1;
 	machine: MachineProfile;
+	machineTemplates: CustomMachineTemplate[];
 	carafes: Record<CarafeId, CarafeConfig>;
 	drinks: DrinkRecipe[];
 	profiles: UserProfile[];

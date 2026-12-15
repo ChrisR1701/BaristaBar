@@ -349,6 +349,7 @@ export function createDefaultState(nowIso = new Date().toISOString()): AppState 
 	return {
 		schemaVersion: 1,
 		machine: defaultPreset.machine,
+		machineTemplates: [],
 		carafes: defaultPreset.carafes,
 		drinks: createDefaultDrinks(),
 		profiles,

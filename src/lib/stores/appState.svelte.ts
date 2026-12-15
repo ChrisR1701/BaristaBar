@@ -3,8 +3,10 @@ import { createDefaultDrinks, createDefaultState } from '$lib/data/defaults';
 import {
 	adaptMaintenanceTasksForMilkSystem,
 	createMachineProfileFromPreset,
+	DEFAULT_MACHINE_PRESET_ID,
 	getMachinePreset,
-	isDrinkSupportedByMachine
+	isDrinkSupportedByMachine,
+	parseMachineTemplateJson
 } from '$lib/data/machines';
 import type {
 	AppState,
@@ -14,6 +16,7 @@ import type {
 	CalibrationMethod,
 	CarafeConfig,
 	CarafeId,
+	CustomMachineTemplate,
 	DrinkRecipe,
 	DrinkSize,
 	FavoritePreset,
@@ -82,8 +85,14 @@ class AppStore {
 			this.state.grinder.beans[0]
 	);
 
+	activeMachinePreset = $derived(
+		getMachinePreset(this.state.machine.presetId, this.state.machineTemplates)
+	);
+
 	visibleDrinks = $derived<DrinkRecipe[]>(
-		this.state.drinks.filter((d) => isDrinkSupportedByMachine(d, this.state.machine))
+		this.state.drinks.filter((d) =>
+			isDrinkSupportedByMachine(d, this.state.machine, this.state.machineTemplates)
+		)
 	);
 
 	carafeSummary = $derived(
@@ -612,10 +621,11 @@ class AppStore {
 		this.persist();
 	}
 
-	// --- Machine Profiles ---
+	// --- Machine Profiles & Custom Templates ---
 	selectMachinePreset(presetId: string, options?: { silent?: boolean }) {
-		const preset = getMachinePreset(presetId);
-		const applied = createMachineProfileFromPreset(preset.id);
+		const templates = this.state.machineTemplates;
+		const preset = getMachinePreset(presetId, templates);
+		const applied = createMachineProfileFromPreset(preset.id, templates);
 		const prevDial = this.state.machine.grinderDial;
 		const nextDial = applied.machine.grinderDial;
 
@@ -643,7 +653,7 @@ class AppStore {
 		// Drop drinks not supported by the newly selected machine from the active queue
 		const supportedIds = new Set(
 			this.state.drinks
-				.filter((d) => isDrinkSupportedByMachine(d, applied.machine))
+				.filter((d) => isDrinkSupportedByMachine(d, applied.machine, templates))
 				.map((d) => d.id)
 		);
 		this.state.queue = this.state.queue.filter((q) => supportedIds.has(q.drinkId));
@@ -660,6 +670,87 @@ class AppStore {
 				'success'
 			);
 		}
+	}
+
+	upsertMachineTemplate(
+		input: Omit<CustomMachineTemplate, 'id' | 'createdAt' | 'updatedAt'> & {
+			id?: string;
+			createdAt?: string;
+		},
+		options?: { activate?: boolean; silent?: boolean }
+	): CustomMachineTemplate {
+		const nowIso = new Date().toISOString();
+		const id = input.id?.trim() || makeId('tpl');
+		const existingIdx = this.state.machineTemplates.findIndex((t) => t.id === id);
+		const saved: CustomMachineTemplate = {
+			...input,
+			id,
+			brand: input.brand.trim() || 'Custom',
+			name: input.name.trim() || 'My Espresso Machine',
+			hotCarafe: { ...input.hotCarafe, id: 'hot', notchesMl: [...input.hotCarafe.notchesMl] },
+			coolCarafe: { ...input.coolCarafe, id: 'cool', notchesMl: [...input.coolCarafe.notchesMl] },
+			grinderDial: { ...input.grinderDial },
+			supportedDrinkIds: [...input.supportedDrinkIds],
+			createdAt: existingIdx >= 0 ? this.state.machineTemplates[existingIdx].createdAt : (input.createdAt ?? nowIso),
+			updatedAt: nowIso
+		};
+
+		if (existingIdx >= 0) {
+			this.state.machineTemplates[existingIdx] = saved;
+		} else {
+			this.state.machineTemplates.push(saved);
+		}
+
+		const shouldActivate = options?.activate ?? true;
+		if (shouldActivate || this.state.machine.presetId === saved.id) {
+			this.selectMachinePreset(saved.id, { silent: true });
+		} else {
+			this.persist();
+		}
+
+		if (!options?.silent) {
+			const label = saved.brand === 'Custom' ? saved.name : `${saved.brand} ${saved.name}`;
+			this.notify(
+				existingIdx >= 0 ? 'Machine template updated' : 'Machine template created',
+				shouldActivate ? `${label} saved and activated.` : `${label} saved to My Custom Machines.`,
+				'success'
+			);
+		}
+
+		return saved;
+	}
+
+	deleteMachineTemplate(templateId: string) {
+		const target = this.state.machineTemplates.find((t) => t.id === templateId);
+		if (!target) return;
+		this.state.machineTemplates = this.state.machineTemplates.filter((t) => t.id !== templateId);
+		if (this.state.machine.presetId === templateId) {
+			this.selectMachinePreset(DEFAULT_MACHINE_PRESET_ID, { silent: true });
+			this.notify(
+				'Template deleted',
+				`Removed ${target.name} and switched back to De'Longhi Magnifica Duo.`,
+				'info'
+			);
+		} else {
+			this.persist();
+			this.notify('Template deleted', `Removed ${target.name}.`, 'info');
+		}
+	}
+
+	importMachineTemplateJson(rawJson: string): {
+		ok: boolean;
+		template?: CustomMachineTemplate;
+		error?: string;
+	} {
+		const parsed = parseMachineTemplateJson(rawJson);
+		if (!parsed.ok || !parsed.template) {
+			this.notify('Template import failed', parsed.error ?? 'Invalid template JSON.', 'error');
+			return { ok: false, error: parsed.error };
+		}
+		const saved = this.upsertMachineTemplate(parsed.template, { activate: true, silent: true });
+		const label = saved.brand === 'Custom' ? saved.name : `${saved.brand} ${saved.name}`;
+		this.notify('Machine template imported', `${label} added and activated.`, 'success');
+		return { ok: true, template: saved };
 	}
 
 	updateMachineProfile(patch: Partial<MachineProfile>) {
@@ -813,13 +904,8 @@ class AppStore {
 
 	completeOnboarding(input: {
 		machinePresetId?: string;
-		customMachine?: {
-			name: string;
-			milkSystem: MilkSystemType;
-			directFromCarton: boolean;
-			grinderMax: number;
-			grinderStep: 0.5 | 1;
-			containerMaxMl: number;
+		customTemplate?: Omit<CustomMachineTemplate, 'id' | 'createdAt' | 'updatedAt'> & {
+			id?: string;
 		};
 		profileName: string;
 		avatarEmoji: string;
@@ -831,36 +917,10 @@ class AppStore {
 		grinderSetting: number;
 		aromaLevel: 1 | 2 | 3 | 4 | 5;
 	}) {
-		if (input.machinePresetId) {
+		if (input.customTemplate) {
+			this.upsertMachineTemplate(input.customTemplate, { activate: true, silent: true });
+		} else if (input.machinePresetId) {
 			this.selectMachinePreset(input.machinePresetId, { silent: true });
-		}
-		if (input.machinePresetId === 'custom-machine' && input.customMachine) {
-			const cm = input.customMachine;
-			const safeMaxMl = Math.max(100, Math.min(1500, Math.round(cm.containerMaxMl || 350)));
-			this.updateMachineProfile({
-				name: cm.name.trim() || 'Custom Espresso Machine',
-				brand: 'Custom',
-				milkSystem: cm.milkSystem,
-				directFromCarton: cm.milkSystem === 'intake-tube' ? cm.directFromCarton : false,
-				grinderDial: {
-					min: 1,
-					max: Math.max(3, Math.min(20, Math.round(cm.grinderMax || 7))),
-					step: cm.grinderStep,
-					settlingBrews: 3
-				}
-			});
-			this.updateCarafe('hot', {
-				maxMl: safeMaxMl,
-				minMl: Math.min(50, Math.round(safeMaxMl * 0.15)),
-				notchesMl: []
-			});
-			if (cm.milkSystem === 'dual-carafe') {
-				this.updateCarafe('cool', {
-					maxMl: safeMaxMl,
-					minMl: Math.min(50, Math.round(safeMaxMl * 0.15)),
-					notchesMl: []
-				});
-			}
 		}
 
 		const profile = this.activeProfile;

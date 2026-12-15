@@ -21,6 +21,9 @@
 		X
 	} from 'lucide-svelte';
 	import BrandVisual from '$lib/components/BrandVisual.svelte';
+	import MachineTemplateCreator, {
+		type MachineTemplateDraft
+	} from '$lib/components/MachineTemplateCreator.svelte';
 	import MachineVisual from '$lib/components/MachineVisual.svelte';
 	import ProfileIcon, {
 		PROFILE_ICON_KEYS,
@@ -28,9 +31,9 @@
 	} from '$lib/components/ProfileIcon.svelte';
 	import {
 		DEFAULT_MACHINE_PRESET_ID,
+		exportMachineTemplateJson,
 		getBrandForPreset,
 		getBrandMeta,
-		getMachinePreset,
 		getPresetsForBrand,
 		MACHINE_BRANDS,
 		MILK_SYSTEM_LABELS,
@@ -40,6 +43,7 @@
 	import {
 		MILK_DENSITY_PRESETS,
 		type CarafeId,
+		type CustomMachineTemplate,
 		type MilkSystemType,
 		type ThemeMode,
 		type VolumeDisplayMode
@@ -55,20 +59,27 @@
 
 	let machineTab = $state<'brand' | 'machine'>('brand');
 	let browseBrandId = $state<MachineBrandId>(
-		getBrandForPreset(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
+		getBrandForPreset(
+			appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID,
+			appStore.state.machineTemplates
+		)
 	);
 	let showMachineGuide = $state(false);
-	let showFineTuneSpecs = $state(appStore.state.machine.presetId === 'custom-machine');
+	let showFineTuneSpecs = $state(false);
+	let templateDialogOpen = $state(false);
+	let editingTemplate = $state<CustomMachineTemplate | null>(null);
+	let templateImportError = $state('');
 	let hotNotchesText = $state(appStore.state.carafes.hot.notchesMl.join(', '));
 	let coolNotchesText = $state(appStore.state.carafes.cool.notchesMl.join(', '));
 
 	const machine = $derived(appStore.state.machine);
-	const activePreset = $derived(getMachinePreset(machine.presetId ?? DEFAULT_MACHINE_PRESET_ID));
+	const customTemplates = $derived(appStore.state.machineTemplates);
+	const activePreset = $derived(appStore.activeMachinePreset);
 	const activeBrandId = $derived<MachineBrandId>(
-		getBrandForPreset(machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
+		getBrandForPreset(machine.presetId ?? DEFAULT_MACHINE_PRESET_ID, customTemplates)
 	);
 	const browseBrandMeta = $derived(getBrandMeta(browseBrandId));
-	const browseBrandPresets = $derived(getPresetsForBrand(browseBrandId));
+	const browseBrandPresets = $derived(getPresetsForBrand(browseBrandId, customTemplates));
 	const isDualCarafe = $derived(machine.milkSystem === 'dual-carafe');
 	const isIntakeTube = $derived(machine.milkSystem === 'intake-tube');
 	const visibleCarafeIds = $derived<readonly CarafeId[]>(
@@ -84,18 +95,71 @@
 	function handleSelectBrand(brandId: MachineBrandId) {
 		browseBrandId = brandId;
 		machineTab = 'machine';
-		if (brandId === 'custom') {
-			showFineTuneSpecs = true;
-		}
 	}
 
 	function handleSelectMachinePreset(presetId: string) {
 		if (machine.presetId !== presetId) {
 			appStore.selectMachinePreset(presetId);
 		}
-		if (presetId === 'custom-machine') {
-			showFineTuneSpecs = true;
+	}
+
+	function openCreateTemplate() {
+		editingTemplate = null;
+		templateDialogOpen = true;
+	}
+
+	function openEditTemplate(templateId: string) {
+		const found = customTemplates.find((t) => t.id === templateId);
+		if (!found) return;
+		editingTemplate = found;
+		templateDialogOpen = true;
+	}
+
+	function handleSaveTemplate(draft: MachineTemplateDraft) {
+		appStore.upsertMachineTemplate(draft, { activate: true });
+		browseBrandId = 'custom';
+		machineTab = 'machine';
+		templateDialogOpen = false;
+		editingTemplate = null;
+	}
+
+	function downloadTemplateJson(tpl: CustomMachineTemplate | MachineTemplateDraft) {
+		const nowIso = new Date().toISOString();
+		const full: CustomMachineTemplate = {
+			...tpl,
+			id: tpl.id ?? `tpl-${Math.random().toString(36).slice(2, 10)}`,
+			createdAt: 'createdAt' in tpl && tpl.createdAt ? tpl.createdAt : nowIso,
+			updatedAt: nowIso
+		};
+		const json = exportMachineTemplateJson(full);
+		const blob = new Blob([json], { type: 'application/json' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		const slug = `${full.brand}-${full.name}`
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '');
+		a.href = url;
+		a.download = `baristabar-machine-${slug || 'custom'}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+		appStore.notify('Template exported', `Downloaded baristabar-machine-${slug || 'custom'}.json`, 'success');
+	}
+
+	async function handleImportTemplate(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		templateImportError = '';
+		const text = await file.text();
+		const result = appStore.importMachineTemplateJson(text);
+		if (!result.ok) {
+			templateImportError = result.error ?? 'Template import failed.';
+		} else {
+			browseBrandId = 'custom';
+			machineTab = 'machine';
 		}
+		input.value = '';
 	}
 
 	function parseNotches(raw: string, maxMl: number): number[] {
@@ -201,45 +265,72 @@
 	<div>
 		<h2 class="text-xl font-bold tracking-tight">Machine, Milk System &amp; Profiles</h2>
 		<p class="text-xs sm:text-sm text-surface-600-400">
-			Pick your brand and machine visually, fine-tune carafe or milk jug settings, manage household profiles, and export offline backups.
+			Use the verified De’Longhi Magnifica Duo profile or build, edit, and share your own coffee machine templates.
 		</p>
 	</div>
 
-	<!-- Coffee Machine Profile Card (Visual Brand -> Machine Tabs) -->
+	<!-- Coffee Machine Profile Card (Visual Brand -> Machine Tabs + Template Creator) -->
 	<section class="card border border-primary-500/35 bg-surface-100-900/80 p-4 sm:p-5 space-y-5">
 		<!-- Active Machine Visual Banner -->
-		<div class="flex items-center gap-3.5 sm:gap-4">
-			<div class="w-24 sm:w-28 shrink-0 rounded-xl overflow-hidden border border-surface-200-800 shadow-xs">
-				<MachineVisual
-					presetId={machine.presetId}
-					milkSystem={machine.milkSystem}
-					class="w-full h-auto block"
-				/>
-			</div>
-			<div class="min-w-0 flex-1 space-y-1">
-				<span class="badge preset-tonal-primary text-[10px] font-bold uppercase tracking-wider">
-					Active Machine
-				</span>
-				<h3 class="font-extrabold text-base sm:text-lg leading-tight truncate">
-					{machine.brand === 'Custom' || machine.brand === 'Universal'
-						? machine.name
-						: `${machine.brand} ${machine.name}`}
-				</h3>
-				<div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-					<span class="badge preset-tonal-surface text-[11px] font-semibold">
-						{MILK_SYSTEM_LABELS[machine.milkSystem].title}
+		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+			<div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+				<div class="w-24 sm:w-28 shrink-0 rounded-xl overflow-hidden border border-surface-200-800 shadow-xs">
+					<MachineVisual
+						presetId={machine.presetId}
+						milkSystem={machine.milkSystem}
+						class="w-full h-auto block"
+					/>
+				</div>
+				<div class="min-w-0 flex-1 space-y-1">
+					<span class="badge preset-tonal-primary text-[10px] font-bold uppercase tracking-wider">
+						Active Machine
 					</span>
-					<span class="badge preset-tonal-surface text-[11px] font-semibold tabular-nums">
-						{machine.grinderDial.electronic
-							? 'Auto P.R.G. Grinder'
-							: `Grinder ${machine.grinderDial.min}–${machine.grinderDial.max}`}
-					</span>
-					<span class="badge preset-tonal-primary text-[11px] font-semibold tabular-nums">
-						{appStore.visibleDrinks.length} drinks
-					</span>
+					<h3 class="font-extrabold text-base sm:text-lg leading-tight truncate">
+						{machine.brand === 'Custom' || machine.brand === 'Universal'
+							? machine.name
+							: `${machine.brand} ${machine.name}`}
+					</h3>
+					<div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+						<span class="badge preset-tonal-surface text-[11px] font-semibold">
+							{MILK_SYSTEM_LABELS[machine.milkSystem].title}
+						</span>
+						<span class="badge preset-tonal-surface text-[11px] font-semibold tabular-nums">
+							{machine.grinderDial.electronic
+								? 'Auto Grinder'
+								: `Grinder ${machine.grinderDial.min}–${machine.grinderDial.max}`}
+						</span>
+						<span class="badge preset-tonal-primary text-[11px] font-semibold tabular-nums">
+							{appStore.visibleDrinks.length} drinks
+						</span>
+					</div>
 				</div>
 			</div>
+
+			<div class="flex items-center gap-2 shrink-0 flex-wrap">
+				<button
+					type="button"
+					class="btn btn-sm preset-filled-primary-500 font-semibold"
+					onclick={openCreateTemplate}
+				>
+					<Plus class="h-4 w-4" />
+					<span>New Template</span>
+				</button>
+				<label class="btn btn-sm preset-tonal-surface font-semibold cursor-pointer">
+					<Upload class="h-3.5 w-3.5" />
+					<span>Import</span>
+					<input
+						type="file"
+						accept="application/json,.json"
+						class="sr-only"
+						onchange={handleImportTemplate}
+					/>
+				</label>
+			</div>
 		</div>
+
+		{#if templateImportError}
+			<p class="text-xs font-semibold text-error-500">{templateImportError}</p>
+		{/if}
 
 		<!-- Visual 2-Step Tabs: 1. Brand -> 2. Machine -->
 		<Tabs
@@ -297,16 +388,16 @@
 				</Tabs.Trigger>
 			</Tabs.List>
 
-			<!-- Page 1: Visual Brand Grid -->
+			<!-- Page 1: Visual Brand / Template Source Grid -->
 			<Tabs.Content value="brand" class="space-y-3 data-[state=closed]:hidden">
-				<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 					{#each MACHINE_BRANDS as brand (brand.id)}
 						{@const isActiveBrand = activeBrandId === brand.id}
 						{@const isBrowsing = browseBrandId === brand.id}
-						{@const modelCount = getPresetsForBrand(brand.id).length}
+						{@const modelCount = getPresetsForBrand(brand.id, customTemplates).length}
 						<button
 							type="button"
-							class="card border p-2 text-left space-y-2 cursor-pointer transition-all overflow-hidden {isActiveBrand
+							class="card border p-2.5 text-left space-y-2.5 cursor-pointer transition-all overflow-hidden {isActiveBrand
 								? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/45 shadow-sm'
 								: isBrowsing
 									? 'border-primary-500/60 bg-surface-50-950/90'
@@ -317,17 +408,24 @@
 								<BrandVisual brandId={brand.id} class="w-full h-auto block" />
 								{#if isActiveBrand}
 									<span
-										class="absolute top-1.5 right-1.5 flex h-5.5 w-5.5 items-center justify-center rounded-full preset-filled-primary-500 shadow-sm ring-2 ring-white/80"
+										class="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full preset-filled-primary-500 shadow-sm ring-2 ring-white/80"
 										title="Active brand"
 									>
-										<Check class="h-3 w-3" />
+										<Check class="h-3.5 w-3.5" />
 									</span>
 								{/if}
 							</div>
-							<div class="px-0.5 flex items-center justify-between gap-1">
-								<span class="font-bold text-xs sm:text-sm truncate">{brand.name}</span>
+							<div class="px-0.5 flex items-center justify-between gap-2">
+								<div class="min-w-0">
+									<span class="font-bold text-sm block truncate">{brand.name}</span>
+									<span class="text-[11px] text-surface-600-400 block truncate">{brand.tagline}</span>
+								</div>
 								<span class="badge preset-tonal-surface text-[10px] font-semibold shrink-0">
-									{brand.id === 'custom' ? 'Any' : `${modelCount}`}
+									{brand.id === 'custom'
+										? modelCount === 0
+											? 'Create'
+											: `${modelCount} saved`
+										: `${modelCount} model`}
 								</span>
 							</div>
 						</button>
@@ -354,36 +452,97 @@
 				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 					{#each browseBrandPresets as preset (preset.id)}
 						{@const isSelected = machine.presetId === preset.id}
-						<button
-							type="button"
-							class="card border p-2.5 text-left space-y-2.5 cursor-pointer transition-all {isSelected
+						<div
+							class="card border p-2.5 space-y-2.5 transition-all {isSelected
 								? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/45 shadow-sm'
 								: 'border-surface-200-800 bg-surface-50-950/60 hover:border-surface-400-600'}"
-							onclick={() => handleSelectMachinePreset(preset.id)}
 						>
-							<div class="relative rounded-lg overflow-hidden">
-								<MachineVisual
-									presetId={preset.id}
-									milkSystem={preset.milkSystem}
-									class="w-full h-auto block"
-								/>
-								{#if isSelected}
-									<span
-										class="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full preset-filled-primary-500 shadow-sm ring-2 ring-white/80"
-										title="Active machine"
+							<button
+								type="button"
+								class="w-full text-left space-y-2.5 cursor-pointer"
+								onclick={() => handleSelectMachinePreset(preset.id)}
+							>
+								<div class="relative rounded-lg overflow-hidden">
+									<MachineVisual
+										presetId={preset.id}
+										milkSystem={preset.milkSystem}
+										class="w-full h-auto block"
+									/>
+									{#if isSelected}
+										<span
+											class="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full preset-filled-primary-500 shadow-sm ring-2 ring-white/80"
+											title="Active machine"
+										>
+											<Check class="h-3.5 w-3.5" />
+										</span>
+									{/if}
+								</div>
+								<div class="px-0.5 space-y-0.5">
+									<p class="font-bold text-sm leading-snug truncate">
+										{preset.isCustomTemplate && preset.brand !== 'Custom'
+											? `${preset.brand} ${preset.name}`
+											: preset.name}
+									</p>
+									<p class="text-[11px] font-semibold text-primary-600-400 truncate">
+										{preset.shortTag}
+									</p>
+								</div>
+							</button>
+
+							{#if preset.isCustomTemplate}
+								{@const rawTpl = customTemplates.find((t) => t.id === preset.id)}
+								<div class="flex items-center justify-end gap-1 pt-1.5 border-t border-surface-200-800/70">
+									<button
+										type="button"
+										class="btn-icon btn-icon-sm preset-tonal-surface"
+										title="Edit template"
+										aria-label="Edit {preset.name} template"
+										onclick={() => openEditTemplate(preset.id)}
 									>
-										<Check class="h-3.5 w-3.5" />
-									</span>
-								{/if}
+										<Edit3 class="h-3.5 w-3.5" />
+									</button>
+									{#if rawTpl}
+										<button
+											type="button"
+											class="btn-icon btn-icon-sm preset-tonal-surface"
+											title="Export template JSON"
+											aria-label="Export {preset.name} template"
+											onclick={() => downloadTemplateJson(rawTpl)}
+										>
+											<Download class="h-3.5 w-3.5" />
+										</button>
+									{/if}
+									<button
+										type="button"
+										class="btn-icon btn-icon-sm preset-tonal-error"
+										title="Delete template"
+										aria-label="Delete {preset.name} template"
+										onclick={() => appStore.deleteMachineTemplate(preset.id)}
+									>
+										<Trash2 class="h-3.5 w-3.5" />
+									</button>
+								</div>
+							{/if}
+						</div>
+					{/each}
+
+					{#if browseBrandId === 'custom'}
+						<button
+							type="button"
+							class="card border-2 border-dashed border-primary-500/40 bg-primary-500/5 hover:bg-primary-500/10 hover:border-primary-500 p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[172px] cursor-pointer transition-all"
+							onclick={openCreateTemplate}
+						>
+							<div class="flex h-11 w-11 items-center justify-center rounded-2xl preset-tonal-primary">
+								<Plus class="h-5 w-5" />
 							</div>
-							<div class="px-0.5 space-y-0.5">
-								<p class="font-bold text-sm leading-snug truncate">{preset.name}</p>
-								<p class="text-[11px] font-semibold text-primary-600-400 truncate">
-									{preset.shortTag}
+							<div class="space-y-0.5">
+								<p class="text-sm font-bold">Create Machine Template</p>
+								<p class="text-[11px] text-surface-600-400">
+									Add any brand, milk system, carafe size &amp; grinder dial
 								</p>
 							</div>
 						</button>
-					{/each}
+					{/if}
 				</div>
 			</Tabs.Content>
 		</Tabs>
@@ -1078,6 +1237,50 @@
 						Yes, Wipe &amp; Reset
 					</button>
 				</div>
+			</Dialog.Content>
+		</Dialog.Positioner>
+	</Portal>
+</Dialog>
+
+<!-- Machine Template Creator / Editor Dialog -->
+<Dialog
+	open={templateDialogOpen}
+	onOpenChange={(e) => {
+		templateDialogOpen = e.open;
+		if (!e.open) editingTemplate = null;
+	}}
+>
+	<Portal>
+		<Dialog.Backdrop class="fixed inset-0 z-40 bg-surface-950/75 backdrop-blur-xs" />
+		<Dialog.Positioner class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+			<Dialog.Content
+				class="card w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-surface-100-900 border border-primary-500/35 shadow-2xl p-4 sm:p-6 space-y-4 my-auto"
+			>
+				<div class="flex items-start justify-between gap-2 pb-2 border-b border-surface-200-800">
+					<div>
+						<Dialog.Title class="text-lg font-extrabold tracking-tight">
+							{editingTemplate ? `Edit ${editingTemplate.name}` : 'Machine Template Creator'}
+						</Dialog.Title>
+						<Dialog.Description class="text-xs text-surface-600-400">
+							Configure your machine’s milk system, carafe or jug capacity, grinder dial, and supported milk drinks.
+						</Dialog.Description>
+					</div>
+					<Dialog.CloseTrigger class="btn-icon btn-icon-sm preset-tonal-surface shrink-0">
+						<X class="h-4 w-4" />
+					</Dialog.CloseTrigger>
+				</div>
+
+				{#key editingTemplate?.id ?? 'new-template'}
+					<MachineTemplateCreator
+						initial={editingTemplate}
+						onsave={handleSaveTemplate}
+						oncancel={() => {
+							templateDialogOpen = false;
+							editingTemplate = null;
+						}}
+						onexport={(draft) => downloadTemplateJson(draft)}
+					/>
+				{/key}
 			</Dialog.Content>
 		</Dialog.Positioner>
 	</Portal>
