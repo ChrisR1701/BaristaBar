@@ -110,7 +110,7 @@
 	--color-primary-contrast-900: var(--color-primary-contrast-light);
 	--color-primary-contrast-950: var(--color-primary-contrast-light);
 
-	/* Secondary — LatteCrema Cool Frost Cyan */
+	/* Secondary — Cool Carafe Frost Cyan */
 	--color-secondary-50: oklch(96.8% 0.02 215deg);
 	--color-secondary-100: oklch(92.4% 0.045 214deg);
 	--color-secondary-200: oklch(86.8% 0.075 213deg);

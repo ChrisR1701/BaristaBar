@@ -152,7 +152,7 @@
 							{drink ? `Edit ${drink.name}` : 'Add Custom Drink'}
 						</Dialog.Title>
 						<Dialog.Description class="text-xs text-surface-600-400">
-							Configure LatteCrema carafe milk volumes ({formatShortUnit(unit)}) and barista settings.
+							Configure carafe milk volumes ({formatShortUnit(unit)}) and barista settings.
 						</Dialog.Description>
 					</div>
 					<Dialog.CloseTrigger class="btn-icon btn-icon-sm preset-tonal-surface">

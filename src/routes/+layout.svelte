@@ -59,7 +59,7 @@
 						</span>
 					</div>
 					<p class="text-xs text-surface-600-400 truncate hidden xs:block sm:block">
-						LatteCrema Hot &amp; Cool Assistant
+						Hot &amp; Cool Carafe Assistant
 					</p>
 				</div>
 			</AppBar.Lead>

@@ -250,7 +250,7 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Milk Compatibility — LatteCrema Hot vs. Cool (pp. 33 &amp; 36)</span>
+					<span>Milk Compatibility — Hot Carafe vs. Cool Carafe (pp. 33 &amp; 36)</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
@@ -318,7 +318,7 @@
 				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-1.5 leading-relaxed">
 					<ul class="list-disc pl-5 space-y-1">
 						<li><strong>30-Minute Rule:</strong> Never leave either carafe out of the refrigerator for more than 30 minutes. If exceeded, disassemble and thorough-clean before reuse.</li>
-						<li><strong>Fridge Limits:</strong> Max <strong>2 days</strong> for LatteCrema Hot; max <strong>1 day</strong> for LatteCrema Cool.</li>
+						<li><strong>Fridge Limits:</strong> Max <strong>2 days</strong> for Hot Carafe; max <strong>1 day</strong> for Cool Carafe.</li>
 						<li><strong>After Every Session:</strong> Run the built-in <strong>CLEAN</strong> cycle on the machine before returning the carafe to the fridge.</li>
 						<li><strong>Dishwasher (50°C Eco Standard):</strong> Place the lid <strong>upright in the top rack</strong> and small detachable parts in the cutlery basket. Or hand-soak 30 min in 40–50°C warm soapy water.</li>
 						<li><strong>Never Dishwasher:</strong> Brewing unit (rinse under running water only, no soap) and main drip tray / grounds container (only the metal grille is dishwasher-safe).</li>

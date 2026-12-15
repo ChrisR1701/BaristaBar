@@ -22,21 +22,21 @@ export const MILK_COMPATIBILITY_TABLE: readonly MilkCompatibilityRow[] = [
 		detail: '> 3.5% fat · 5°C',
 		hotOk: true,
 		coolOk: false,
-		note: 'Great hot; avoid in LatteCrema Cool (fat prevents cold microfoam).'
+		note: 'Great hot; avoid in Cool Carafe (fat prevents cold microfoam).'
 	},
 	{
 		type: 'Semi-Skimmed Milk',
 		detail: '1.5–1.8% fat · 5°C',
 		hotOk: true,
 		coolOk: false,
-		note: 'Great hot; not recommended for LatteCrema Cool.'
+		note: 'Great hot; not recommended for Cool Carafe.'
 	},
 	{
 		type: 'Skimmed Milk',
 		detail: '< 0.5% fat · 5°C',
 		hotOk: true,
 		coolOk: true,
-		note: 'Only cow’s milk officially recommended for LatteCrema Cool.'
+		note: 'Only cow’s milk officially recommended for Cool Carafe.'
 	},
 	{
 		type: 'Soya Drink',

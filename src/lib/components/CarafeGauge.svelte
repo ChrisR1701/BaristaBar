@@ -28,10 +28,10 @@
 		return order.filter((code) => set.has(code));
 	});
 
-	// Photo-faithful LatteCrema carafe SVG geometry:
+	// Photo-faithful carafe SVG geometry:
 	// Top dial knob: y 10..28
 	// Upper lid cap: y 28..56
-	// Collar ("LatteCrema HOT/COOL"): y 56..106
+	// Collar ("MILK CARAFE · HOT/COOL"): y 56..106
 	// Clear milk chamber: y 106..278 (MAX line sits at y 132 so there is authentic headspace below the collar!)
 	const CHAMBER_TOP = 106;
 	const MAX_Y = 132;
@@ -127,7 +127,7 @@
 		{/if}
 	</div>
 
-	<!-- Photo-Faithful De'Longhi LatteCrema Carafe + Readout Grid -->
+	<!-- Photo-Faithful Hot & Cool Carafe + Readout Grid -->
 	<div class="grid grid-cols-12 gap-3.5 items-center">
 		<!-- Animated SVG Carafe -->
 		<div class="{compact ? 'col-span-5' : 'col-span-5'} flex justify-center">
@@ -320,7 +320,7 @@
 					{/if}
 				</g>
 
-				<!-- Glossy Collar ("LatteCrema HOT / COOL") -->
+				<!-- Glossy Collar ("MILK CARAFE · HOT / COOL") -->
 				<rect
 					x="32"
 					y="56"
@@ -343,25 +343,25 @@
 						stroke-linecap="round"
 					/>
 				{/each}
-				<!-- Collar Branding Text -->
+				<!-- Collar Label Text -->
 				<text
 					x="86"
-					y="78"
+					y="77"
 					text-anchor="middle"
-					font-size="11"
+					font-size="8.5"
 					font-weight="700"
-					letter-spacing="-0.2"
+					letter-spacing="1.2"
 					style="fill: {isHot ? 'var(--color-surface-100)' : 'var(--color-surface-900)'};"
 				>
-					LatteCrema
+					MILK CARAFE
 				</text>
 				<text
 					x="86"
 					y="92"
 					text-anchor="middle"
-					font-size="8.5"
+					font-size="9.5"
 					font-weight="800"
-					letter-spacing="1.4"
+					letter-spacing="1.6"
 					style="fill: {isHot ? 'var(--color-primary-400)' : 'var(--color-secondary-600)'};"
 				>
 					{isHot ? 'HOT' : 'COOL'}

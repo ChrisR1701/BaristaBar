@@ -89,23 +89,27 @@ export function validateAppState(candidate: unknown): {
 
 	const fallback = createDefaultState();
 
-	// Seamlessly upgrade legacy 2-notch [100, 200] / 280 ml default carafes to the real 1–5 + MAX scale
+	// Seamlessly upgrade legacy 2-notch [100, 200] / 280 ml default carafes & old default names
 	const upgradeCarafeIfLegacyDefault = (cfg: CarafeConfig, def: CarafeConfig): CarafeConfig => {
+		let next = cfg;
+		if (next.name === 'LatteCrema Hot' || next.name === 'LatteCrema Cool') {
+			next = { ...next, name: def.name };
+		}
 		if (
-			cfg.maxMl === 280 &&
-			cfg.minMl === 40 &&
-			cfg.notchesMl.length === 2 &&
-			cfg.notchesMl[0] === 100 &&
-			cfg.notchesMl[1] === 200
+			next.maxMl === 280 &&
+			next.minMl === 40 &&
+			next.notchesMl.length === 2 &&
+			next.notchesMl[0] === 100 &&
+			next.notchesMl[1] === 200
 		) {
-			return {
-				...cfg,
+			next = {
+				...next,
 				maxMl: def.maxMl,
 				minMl: def.minMl,
 				notchesMl: [...def.notchesMl]
 			};
 		}
-		return cfg;
+		return next;
 	};
 
 	// Seamlessly upgrade untouched legacy defaults to official Magnifica Duo (ECAM33X.8Y) manual specs
@@ -138,13 +142,23 @@ export function validateAppState(candidate: unknown): {
 	): AppState['maintenanceTasks'] => {
 		const fallbackById = new Map(fallback.maintenanceTasks.map((t) => [t.id, t]));
 		const upgraded = tasks.map((task) => {
-			if (task.id === 'cool-carafe-clean' && task.intervalDays === 3) {
+			if (task.id === 'cool-carafe-clean') {
 				const def = fallbackById.get('cool-carafe-clean')!;
-				return { ...task, name: def.name, intervalDays: def.intervalDays, notes: def.notes };
+				if (task.intervalDays === 3) {
+					return { ...task, name: def.name, intervalDays: def.intervalDays, notes: def.notes };
+				}
+				if (task.name === 'LatteCrema Cool Carafe Thorough Clean') {
+					return { ...task, name: def.name };
+				}
 			}
-			if (task.id === 'hot-carafe-clean' && task.intervalDays === 3) {
+			if (task.id === 'hot-carafe-clean') {
 				const def = fallbackById.get('hot-carafe-clean')!;
-				return { ...task, name: def.name, intervalDays: def.intervalDays, notes: def.notes };
+				if (task.intervalDays === 3) {
+					return { ...task, name: def.name, intervalDays: def.intervalDays, notes: def.notes };
+				}
+				if (task.name === 'LatteCrema Hot Carafe Thorough Clean') {
+					return { ...task, name: def.name };
+				}
 			}
 			return task;
 		});

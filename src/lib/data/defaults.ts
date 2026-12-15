@@ -22,7 +22,7 @@ export function createDefaultCarafes(): Record<CarafeId, CarafeConfig> {
 	return {
 		hot: {
 			id: 'hot',
-			name: 'LatteCrema Hot',
+			name: 'Hot Carafe',
 			lidLabel: 'Black Lid',
 			maxMl: 300,
 			minMl: 50,
@@ -32,7 +32,7 @@ export function createDefaultCarafes(): Record<CarafeId, CarafeConfig> {
 		},
 		cool: {
 			id: 'cool',
-			name: 'LatteCrema Cool',
+			name: 'Cool Carafe',
 			lidLabel: 'White Lid',
 			maxMl: 300,
 			minMl: 50,
@@ -193,7 +193,7 @@ export function createDefaultMaintenanceTasks(nowIso = new Date().toISOString())
 	return [
 		{
 			id: 'cool-carafe-clean',
-			name: 'LatteCrema Cool Carafe Thorough Clean',
+			name: 'Cool Carafe Thorough Clean',
 			category: 'cool-carafe',
 			intervalDays: 1,
 			intervalBrews: 4,
@@ -203,7 +203,7 @@ export function createDefaultMaintenanceTasks(nowIso = new Date().toISOString())
 		},
 		{
 			id: 'hot-carafe-clean',
-			name: 'LatteCrema Hot Carafe Thorough Clean',
+			name: 'Hot Carafe Thorough Clean',
 			category: 'hot-carafe',
 			intervalDays: 2,
 			intervalBrews: 6,
