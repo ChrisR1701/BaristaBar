@@ -1,11 +1,10 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { AppBar, Menu, Portal, SegmentedControl, Toast } from '@skeletonlabs/skeleton-svelte';
+	import { AppBar, Menu, Portal, Toast } from '@skeletonlabs/skeleton-svelte';
 	import { Check, ChevronDown, Coffee, Download, Moon, Sun } from 'lucide-svelte';
 	import ProfileIcon from '$lib/components/ProfileIcon.svelte';
 	import { appStore, toaster } from '$lib/stores/appState.svelte';
-	import type { VolumeUnit } from '$lib/types/domain';
 
 	let { children } = $props();
 
@@ -96,31 +95,6 @@
 						</Menu.Positioner>
 					</Portal>
 				</Menu>
-
-				<!-- Unit Switcher -->
-				<SegmentedControl
-					value={appStore.state.settings.unit}
-					onValueChange={(e) => {
-						if (e.value === 'ml' || e.value === 'oz') {
-							appStore.setUnit(e.value as VolumeUnit);
-						}
-					}}
-					aria-label="Volume unit"
-				>
-					<SegmentedControl.Control
-						class="bg-surface-100-900 border border-surface-200-800 p-0.5 rounded-lg"
-					>
-						<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
-						<SegmentedControl.Item value="ml" class="px-2.5 py-1 text-xs font-semibold cursor-pointer">
-							<SegmentedControl.ItemText>ml</SegmentedControl.ItemText>
-							<SegmentedControl.ItemHiddenInput />
-						</SegmentedControl.Item>
-						<SegmentedControl.Item value="oz" class="px-2.5 py-1 text-xs font-semibold cursor-pointer">
-							<SegmentedControl.ItemText>fl oz</SegmentedControl.ItemText>
-							<SegmentedControl.ItemHiddenInput />
-						</SegmentedControl.Item>
-					</SegmentedControl.Control>
-				</SegmentedControl>
 
 				<!-- Theme Mode Toggle -->
 				<button

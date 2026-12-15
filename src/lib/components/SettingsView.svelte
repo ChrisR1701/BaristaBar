@@ -2,7 +2,9 @@
 	import { Dialog, Portal, SegmentedControl, Switch } from '@skeletonlabs/skeleton-svelte';
 	import {
 		AlertTriangle,
+		Check,
 		Download,
+		Edit3,
 		Flame,
 		Plus,
 		RotateCcw,
@@ -12,28 +14,18 @@
 		Users,
 		X
 	} from 'lucide-svelte';
-	import ProfileIcon, { type ProfileIconKey } from '$lib/components/ProfileIcon.svelte';
+	import ProfileIcon, {
+		PROFILE_ICON_KEYS,
+		type ProfileIconKey
+	} from '$lib/components/ProfileIcon.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
-	import {
-		MILK_DENSITY_PRESETS,
-		type CarafeId,
-		type ThemeMode,
-		type VolumeUnit
-	} from '$lib/types/domain';
-
-	const PROFILE_ICONS: readonly ProfileIconKey[] = [
-		'user',
-		'coffee',
-		'flame',
-		'snowflake',
-		'cup-soda',
-		'star',
-		'heart',
-		'sparkles'
-	];
+	import { MILK_DENSITY_PRESETS, type CarafeId, type ThemeMode } from '$lib/types/domain';
 
 	let newProfileName = $state('');
 	let newProfileIcon = $state<ProfileIconKey>('user');
+	let editingProfileId = $state<string | null>(null);
+	let editProfileName = $state('');
+	let editProfileIcon = $state<ProfileIconKey>('user');
 	let resetDialogOpen = $state(false);
 	let importError = $state('');
 
@@ -85,6 +77,21 @@
 		appStore.addProfile(newProfileName, newProfileIcon);
 		newProfileName = '';
 		newProfileIcon = 'user';
+	}
+
+	function startEditProfile(profile: { id: string; name: string; avatarEmoji: string }) {
+		editingProfileId = profile.id;
+		editProfileName = profile.name;
+		editProfileIcon = (PROFILE_ICON_KEYS as readonly string[]).includes(profile.avatarEmoji)
+			? (profile.avatarEmoji as ProfileIconKey)
+			: 'user';
+	}
+
+	function saveEditProfile(e: SubmitEvent) {
+		e.preventDefault();
+		if (!editingProfileId || !editProfileName.trim()) return;
+		appStore.renameProfile(editingProfileId, editProfileName, editProfileIcon);
+		editingProfileId = null;
 	}
 
 	function handleExport() {
@@ -254,51 +261,112 @@
 			<ul class="space-y-2">
 				{#each appStore.state.profiles as profile (profile.id)}
 					<li
-						class="rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 {profile.id ===
-						appStore.state.activeProfileId
+						class="rounded-xl border px-3 py-2.5 {profile.id === appStore.state.activeProfileId
 							? 'border-primary-500/60 bg-surface-200-800/50'
 							: 'border-surface-200-800 bg-surface-50-950/40'}"
 					>
-						<button
-							type="button"
-							class="flex items-center gap-2 text-left flex-1 min-w-0"
-							onclick={() => appStore.setActiveProfile(profile.id)}
-						>
-							<span
-								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg preset-tonal-primary"
-							>
-								<ProfileIcon icon={profile.avatarEmoji} class="h-4 w-4" />
-							</span>
-							<div class="min-w-0">
-								<p class="font-semibold text-sm truncate">{profile.name}</p>
-								<p class="text-[11px] text-surface-600-400">
-									{profile.favorites.length} pinned quick pours
-								</p>
-							</div>
-						</button>
-
-						<div class="flex items-center gap-1.5 shrink-0">
-							{#if profile.id === appStore.state.activeProfileId}
-								<span class="badge preset-filled-primary-500 text-[10px] font-semibold">Active</span>
-							{/if}
-							{#if appStore.state.profiles.length > 1}
+						{#if editingProfileId === profile.id}
+							<form class="space-y-2.5" onsubmit={saveEditProfile}>
+								<div
+									class="grid grid-cols-10 gap-1"
+									role="radiogroup"
+									aria-label="Edit profile icon"
+								>
+									{#each PROFILE_ICON_KEYS as iconKey (iconKey)}
+										<button
+											type="button"
+											class="btn-icon btn-icon-xs transition-all {editProfileIcon === iconKey
+												? 'preset-filled-primary-500'
+												: 'preset-tonal-surface'}"
+											onclick={() => (editProfileIcon = iconKey)}
+											aria-label="Select {iconKey} icon"
+											aria-pressed={editProfileIcon === iconKey}
+										>
+											<ProfileIcon icon={iconKey} class="h-3.5 w-3.5" />
+										</button>
+									{/each}
+								</div>
+								<div class="flex gap-2">
+									<input
+										type="text"
+										class="input bg-surface-50-950 border-surface-200-800 rounded-lg flex-1 text-sm"
+										bind:value={editProfileName}
+										required
+									/>
+									<button
+										type="submit"
+										class="btn-icon btn-icon-sm preset-filled-primary-500"
+										aria-label="Save profile"
+									>
+										<Check class="h-4 w-4" />
+									</button>
+									<button
+										type="button"
+										class="btn-icon btn-icon-sm preset-tonal-surface"
+										onclick={() => (editingProfileId = null)}
+										aria-label="Cancel edit"
+									>
+										<X class="h-4 w-4" />
+									</button>
+								</div>
+							</form>
+						{:else}
+							<div class="flex items-center justify-between gap-2">
 								<button
 									type="button"
-									class="btn-icon btn-icon-xs preset-tonal-error"
-									onclick={() => appStore.deleteProfile(profile.id)}
-									aria-label="Delete profile {profile.name}"
+									class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer"
+									onclick={() => appStore.setActiveProfile(profile.id)}
 								>
-									<Trash2 class="h-3.5 w-3.5" />
+									<span
+										class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg preset-tonal-primary"
+									>
+										<ProfileIcon icon={profile.avatarEmoji} class="h-4 w-4" />
+									</span>
+									<div class="min-w-0">
+										<p class="font-semibold text-sm truncate">{profile.name}</p>
+										<p class="text-[11px] text-surface-600-400">
+											{profile.favorites.length} pinned quick pours
+										</p>
+									</div>
 								</button>
-							{/if}
-						</div>
+
+								<div class="flex items-center gap-1.5 shrink-0">
+									{#if profile.id === appStore.state.activeProfileId}
+										<span class="badge preset-filled-primary-500 text-[10px] font-semibold">Active</span>
+									{/if}
+									<button
+										type="button"
+										class="btn-icon btn-icon-xs preset-tonal-surface"
+										onclick={() => startEditProfile(profile)}
+										title="Edit profile name & icon"
+										aria-label="Edit profile {profile.name}"
+									>
+										<Edit3 class="h-3.5 w-3.5" />
+									</button>
+									{#if appStore.state.profiles.length > 1}
+										<button
+											type="button"
+											class="btn-icon btn-icon-xs preset-tonal-error"
+											onclick={() => appStore.deleteProfile(profile.id)}
+											aria-label="Delete profile {profile.name}"
+										>
+											<Trash2 class="h-3.5 w-3.5" />
+										</button>
+									{/if}
+								</div>
+							</div>
+						{/if}
 					</li>
 				{/each}
 			</ul>
 
 			<form class="space-y-2.5" onsubmit={handleAddProfile}>
-				<div class="flex items-center gap-1.5 flex-wrap" role="radiogroup" aria-label="Choose profile icon">
-					{#each PROFILE_ICONS as iconKey (iconKey)}
+				<div
+					class="grid grid-cols-10 gap-1"
+					role="radiogroup"
+					aria-label="Choose profile icon"
+				>
+					{#each PROFILE_ICON_KEYS as iconKey (iconKey)}
 						<button
 							type="button"
 							class="btn-icon btn-icon-xs transition-all {newProfileIcon === iconKey
@@ -332,28 +400,6 @@
 			<h3 class="font-bold text-base">Preferences &amp; Offline Backup</h3>
 
 			<div class="space-y-3">
-				<div class="flex items-center justify-between gap-3">
-					<span class="text-xs font-semibold">Measurement Units</span>
-					<SegmentedControl
-						value={appStore.state.settings.unit}
-						onValueChange={(e) => {
-							if (e.value === 'ml' || e.value === 'oz') appStore.setUnit(e.value as VolumeUnit);
-						}}
-					>
-						<SegmentedControl.Control class="bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg">
-							<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
-							<SegmentedControl.Item value="ml" class="px-3 py-1 text-xs font-semibold cursor-pointer">
-								<SegmentedControl.ItemText>Milliliters (ml)</SegmentedControl.ItemText>
-								<SegmentedControl.ItemHiddenInput />
-							</SegmentedControl.Item>
-							<SegmentedControl.Item value="oz" class="px-3 py-1 text-xs font-semibold cursor-pointer">
-								<SegmentedControl.ItemText>Fluid Oz</SegmentedControl.ItemText>
-								<SegmentedControl.ItemHiddenInput />
-							</SegmentedControl.Item>
-						</SegmentedControl.Control>
-					</SegmentedControl>
-				</div>
-
 				<div class="flex items-center justify-between gap-3">
 					<span class="text-xs font-semibold">Appearance</span>
 					<SegmentedControl

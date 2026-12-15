@@ -212,7 +212,7 @@ export function validateAppState(candidate: unknown): {
 				? candidate.totalBrewsLogged
 				: 0,
 		settings: {
-			unit: candidate.settings.unit === 'oz' ? 'oz' : 'ml',
+			unit: 'ml',
 			themeMode: candidate.settings.themeMode === 'light' ? 'light' : 'dark',
 			includeBuffer:
 				typeof candidate.settings.includeBuffer === 'boolean'

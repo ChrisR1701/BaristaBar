@@ -5,12 +5,13 @@ import { exportStateJson, parseAndValidateImportJson } from '$lib/utils/storage'
 describe('storage serialization & backup validation', () => {
 	it('round-trips valid AppState JSON cleanly', () => {
 		const state = createDefaultState('2026-12-15T00:00:00Z');
-		state.settings.unit = 'oz';
+		state.settings.themeMode = 'light';
 		const raw = exportStateJson(state);
 		const parsed = parseAndValidateImportJson(raw);
 
 		expect(parsed.ok).toBe(true);
-		expect(parsed.state?.settings.unit).toBe('oz');
+		expect(parsed.state?.settings.themeMode).toBe('light');
+		expect(parsed.state?.settings.unit).toBe('ml');
 		expect(parsed.state?.drinks.length).toBe(state.drinks.length);
 	});
 
