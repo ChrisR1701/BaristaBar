@@ -28,6 +28,8 @@
 
 	const unit = $derived(appStore.state.settings.unit);
 	const displayMode = $derived(appStore.state.settings.displayMode);
+	const isDualCarafe = $derived(appStore.state.machine.milkSystem === 'dual-carafe');
+	const isIntakeTube = $derived(appStore.state.machine.milkSystem === 'intake-tube');
 
 	let name = $state('');
 	let carafe = $state<CarafeId>('hot');
@@ -46,16 +48,24 @@
 	});
 	let formError = $state('');
 
+	const useLines = $derived.by(() => {
+		if (displayMode !== 'lines' || isIntakeTube) return false;
+		const cfg = appStore.state.carafes[isDualCarafe ? carafe : 'hot'];
+		return cfg.notchesMl.length > 0;
+	});
+
 	function toInputAmount(ml: number, carafeId: CarafeId): number {
-		if (displayMode === 'lines') {
-			return mlToPourLine(ml, appStore.state.carafes[carafeId]);
+		const target = appStore.state.carafes[isDualCarafe ? carafeId : 'hot'];
+		if (displayMode === 'lines' && !isIntakeTube && target.notchesMl.length > 0) {
+			return mlToPourLine(ml, target);
 		}
 		return toDisplayVolume(ml, unit);
 	}
 
 	function fromInputAmount(value: number, carafeId: CarafeId): number {
-		if (displayMode === 'lines') {
-			return carafeLineToMl(value, appStore.state.carafes[carafeId]);
+		const target = appStore.state.carafes[isDualCarafe ? carafeId : 'hot'];
+		if (displayMode === 'lines' && !isIntakeTube && target.notchesMl.length > 0) {
+			return carafeLineToMl(value, target);
 		}
 		return fromDisplayVolume(value, unit);
 	}
@@ -65,7 +75,7 @@
 		formError = '';
 		if (drink) {
 			name = drink.name;
-			carafe = drink.carafe;
+			carafe = isDualCarafe ? drink.carafe : 'hot';
 			defaultSize = drink.defaultSize;
 			frothLevel = drink.frothLevel;
 			aromaLevel = drink.aromaLevel;
@@ -135,7 +145,7 @@
 		appStore.upsertDrink({
 			id,
 			name: trimmed,
-			carafe,
+			carafe: isDualCarafe ? carafe : 'hot',
 			defaultSize,
 			sizes,
 			frothLevel,
@@ -168,7 +178,7 @@
 							{drink ? `Edit ${drink.name}` : 'Add Custom Drink'}
 						</Dialog.Title>
 						<Dialog.Description class="text-xs text-surface-600-400">
-							Configure carafe milk amounts ({displayMode === 'lines' ? 'carafe lines' : formatShortUnit(unit)}) and barista settings.
+							Configure milk amounts ({useLines ? 'carafe lines' : formatShortUnit(unit)}) and barista settings.
 						</Dialog.Description>
 					</div>
 					<Dialog.CloseTrigger class="btn-icon btn-icon-sm preset-tonal-surface">
@@ -178,7 +188,7 @@
 
 				<form class="space-y-4" onsubmit={handleSave}>
 					<!-- Name & Carafe -->
-					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+					<div class="grid grid-cols-1 {isDualCarafe ? 'sm:grid-cols-2' : ''} gap-3">
 						<label class="label space-y-1">
 							<span class="label-text text-xs font-semibold">Drink Name</span>
 							<input
@@ -190,40 +200,42 @@
 							/>
 						</label>
 
-						<div class="space-y-1">
-							<span class="label-text text-xs font-semibold block">Carafe System</span>
-							<SegmentedControl
-								value={carafe}
-								onValueChange={(e) => {
-									if (e.value === 'hot' || e.value === 'cool') carafe = e.value;
-								}}
-							>
-								<SegmentedControl.Control
-									class="grid grid-cols-2 bg-surface-100-900 border border-surface-200-800 p-0.5 rounded-lg w-full"
+						{#if isDualCarafe}
+							<div class="space-y-1">
+								<span class="label-text text-xs font-semibold block">Carafe System</span>
+								<SegmentedControl
+									value={carafe}
+									onValueChange={(e) => {
+										if (e.value === 'hot' || e.value === 'cool') carafe = e.value;
+									}}
 								>
-									<SegmentedControl.Indicator
-										class="{carafe === 'hot'
-											? 'preset-filled-primary-500'
-											: 'preset-filled-secondary-500'} rounded-md"
-									/>
-									<SegmentedControl.Item value="hot" class="py-1.5 text-xs font-semibold cursor-pointer text-center">
-										<SegmentedControl.ItemText>Hot (Black)</SegmentedControl.ItemText>
-										<SegmentedControl.ItemHiddenInput />
-									</SegmentedControl.Item>
-									<SegmentedControl.Item value="cool" class="py-1.5 text-xs font-semibold cursor-pointer text-center">
-										<SegmentedControl.ItemText>Cool (White)</SegmentedControl.ItemText>
-										<SegmentedControl.ItemHiddenInput />
-									</SegmentedControl.Item>
-								</SegmentedControl.Control>
-							</SegmentedControl>
-						</div>
+									<SegmentedControl.Control
+										class="grid grid-cols-2 bg-surface-100-900 border border-surface-200-800 p-0.5 rounded-lg w-full"
+									>
+										<SegmentedControl.Indicator
+											class="{carafe === 'hot'
+												? 'preset-filled-primary-500'
+												: 'preset-filled-secondary-500'} rounded-md"
+										/>
+										<SegmentedControl.Item value="hot" class="py-1.5 text-xs font-semibold cursor-pointer text-center">
+											<SegmentedControl.ItemText>Hot (Black)</SegmentedControl.ItemText>
+											<SegmentedControl.ItemHiddenInput />
+										</SegmentedControl.Item>
+										<SegmentedControl.Item value="cool" class="py-1.5 text-xs font-semibold cursor-pointer text-center">
+											<SegmentedControl.ItemText>Cool (White)</SegmentedControl.ItemText>
+											<SegmentedControl.ItemHiddenInput />
+										</SegmentedControl.Item>
+									</SegmentedControl.Control>
+								</SegmentedControl>
+							</div>
+						{/if}
 					</div>
 
 					<!-- S / M / L / XL Milk Volumes -->
 					<div class="space-y-2">
 						<div class="flex items-center justify-between">
 							<span class="text-xs font-bold uppercase tracking-wider text-surface-600-400">
-								Milk per Size ({displayMode === 'lines' ? 'Carafe Lines, 0.5–6' : formatShortUnit(unit)})
+								Milk per Size ({useLines ? 'Carafe Lines, 0.5–6' : formatShortUnit(unit)})
 							</span>
 							<span class="text-[11px] text-surface-500">Toggle verified if measured</span>
 						</div>
@@ -244,12 +256,12 @@
 									</div>
 									<input
 										type="number"
-										min={displayMode === 'lines' ? '0.5' : '1'}
-										max={displayMode === 'lines' ? '6' : undefined}
-										step={displayMode === 'lines' ? '0.5' : unit === 'oz' ? '0.1' : '1'}
+										min={useLines ? '0.5' : '1'}
+										max={useLines ? '6' : undefined}
+										step={useLines ? '0.5' : unit === 'oz' ? '0.1' : '1'}
 										class="input py-1.5 px-2 text-sm tabular-nums bg-surface-50-950 border-surface-200-800 rounded-lg w-full"
 										bind:value={sizeValues[sz]}
-										aria-label="Size {sz} milk in {displayMode === 'lines' ? 'carafe lines' : formatShortUnit(unit)}"
+										aria-label="Size {sz} milk in {useLines ? 'carafe lines' : formatShortUnit(unit)}"
 									/>
 									<Switch
 										checked={markCalibrated[sz]}

@@ -3,11 +3,17 @@ import type {
 	CarafeId,
 	DrinkRecipe,
 	DrinkSize,
+	MilkSystemType,
 	QueueItem,
 	UserProfile,
 	VolumeUnit
 } from '$lib/types/domain';
 import { formatVolume } from '$lib/utils/units';
+
+export interface CarafeCalculationOptions {
+	milkSystem?: MilkSystemType;
+	directFromCarton?: boolean;
+}
 
 export type CarafeStatus = 'empty' | 'below-min' | 'optimal' | 'overflow';
 
@@ -238,10 +244,21 @@ export function formatLineAmount(ml: number, carafe: CarafeConfig): string {
 export function describeNotchGuidance(
 	targetMl: number,
 	carafe: CarafeConfig,
-	unit: VolumeUnit
+	unit: VolumeUnit,
+	directFromCarton = false
 ): string {
+	if (directFromCarton) {
+		if (targetMl <= 0) {
+			return 'Add a drink to estimate milk drawn directly from the carton.';
+		}
+		return `Place intake tube in the milk carton — machine will draw ~${formatVolume(targetMl, unit)}.`;
+	}
+
 	if (targetMl <= 0) {
-		return 'Add a drink to see which line to fill to.';
+		const hasNotches = getSortedNotches(carafe).length > 0;
+		return hasNotches
+			? 'Add a drink to see which line to fill to.'
+			: 'Add a drink to calculate the milk volume needed.';
 	}
 
 	if (targetMl > carafe.maxMl) {
@@ -257,7 +274,7 @@ export function describeNotchGuidance(
 	}
 
 	if (sortedNotches.length === 0) {
-		return `Fill to ${formatVolume(targetMl, unit)} (${Math.round((targetMl / carafe.maxMl) * 100)}% full).`;
+		return `Fill to ${formatVolume(targetMl, unit)} (${Math.round((targetMl / carafe.maxMl) * 100)}% of ${formatVolume(carafe.maxMl, unit)}).`;
 	}
 
 	const pourLine = mlToPourLine(targetMl, carafe);
@@ -284,7 +301,8 @@ export function describeNotchGuidance(
 function buildSingleCarafePlan(
 	carafe: CarafeConfig,
 	items: ResolvedQueueItem[],
-	includeBuffer: boolean
+	includeBuffer: boolean,
+	directFromCarton = false
 ): CarafePlan {
 	const drinkCount = items.reduce((sum, item) => sum + item.quantity, 0);
 	const rawMl = items.reduce((sum, item) => sum + item.totalMl, 0);
@@ -293,7 +311,9 @@ function buildSingleCarafePlan(
 
 	let status: CarafeStatus = 'empty';
 	if (rawMl > 0) {
-		if (targetMl > carafe.maxMl) {
+		if (directFromCarton) {
+			status = 'optimal';
+		} else if (targetMl > carafe.maxMl) {
 			status = 'overflow';
 		} else if (targetMl < carafe.minMl) {
 			status = 'below-min';
@@ -341,8 +361,11 @@ export function calculateCarafePlans(
 	drinks: DrinkRecipe[],
 	carafes: Record<CarafeId, CarafeConfig>,
 	activeProfile: UserProfile | undefined,
-	includeBuffer: boolean
+	includeBuffer: boolean,
+	options?: CarafeCalculationOptions
 ): DualCarafeSummary {
+	const milkSystem = options?.milkSystem ?? 'dual-carafe';
+	const directFromCarton = milkSystem === 'intake-tube' && Boolean(options?.directFromCarton);
 	const drinkMap = new Map(drinks.map((d) => [d.id, d]));
 	const hotItems: ResolvedQueueItem[] = [];
 	const coolItems: ResolvedQueueItem[] = [];
@@ -368,15 +391,15 @@ export function calculateCarafePlans(
 			isProfileOverride
 		};
 
-		if (drink.carafe === 'hot') {
+		if (milkSystem !== 'dual-carafe' || drink.carafe === 'hot') {
 			hotItems.push(resolved);
 		} else {
 			coolItems.push(resolved);
 		}
 	}
 
-	const hot = buildSingleCarafePlan(carafes.hot, hotItems, includeBuffer);
-	const cool = buildSingleCarafePlan(carafes.cool, coolItems, includeBuffer);
+	const hot = buildSingleCarafePlan(carafes.hot, hotItems, includeBuffer, directFromCarton);
+	const cool = buildSingleCarafePlan(carafes.cool, coolItems, includeBuffer, false);
 	const activeCarafes: CarafeId[] = [];
 	if (hot.drinkCount > 0) activeCarafes.push('hot');
 	if (cool.drinkCount > 0) activeCarafes.push('cool');

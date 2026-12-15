@@ -134,4 +134,36 @@ describe('carafe calculation engine', () => {
 		expect(describeNotchGuidance(335, carafes.hot, 'ml')).toContain('MAX line');
 		expect(describeNotchGuidance(370, carafes.hot, 'ml')).toContain('Exceeds MAX');
 	});
+
+	it('routes all drinks into one container on single-carafe & intake-tube machines and skips overflow in carton mode', () => {
+		const singleSummary = calculateCarafePlans(
+			[
+				{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 1 },
+				{ id: '2', drinkId: 'iced-cappuccino', size: 'M', quantity: 1 }
+			],
+			drinks,
+			carafes,
+			profile,
+			true,
+			{ milkSystem: 'single-carafe' }
+		);
+		expect(singleSummary.cool.drinkCount).toBe(0);
+		expect(singleSummary.hot.drinkCount).toBe(2);
+		expect(singleSummary.hot.rawMl).toBe(120 + 115);
+
+		const cartonSummary = calculateCarafePlans(
+			[{ id: '1', drinkId: 'latte-macchiato', size: 'XL', quantity: 4 }], // 920 ml total
+			drinks,
+			carafes,
+			profile,
+			true,
+			{ milkSystem: 'intake-tube', directFromCarton: true }
+		);
+		expect(cartonSummary.hot.status).toBe('optimal');
+		expect(cartonSummary.hot.overflowMl).toBe(0);
+		expect(cartonSummary.hot.batches).toEqual([]);
+		expect(describeNotchGuidance(cartonSummary.hot.targetMl, carafes.hot, 'ml', true)).toContain(
+			'milk carton'
+		);
+	});
 });

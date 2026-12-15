@@ -1,5 +1,6 @@
 import {
 	ROAST_LEVEL_OPTIONS,
+	type GrinderDialSpec,
 	type GrinderVerdict,
 	type RoastLevel,
 	type ShotCrema,
@@ -8,9 +9,16 @@ import {
 	type ShotTaste
 } from '$lib/types/domain';
 
-export const GRINDER_MIN = 1;
-export const GRINDER_MAX = 7;
-export const GRINDER_SETTLING_BREWS = 3;
+export const DEFAULT_GRINDER_DIAL: GrinderDialSpec = {
+	min: 1,
+	max: 7,
+	step: 0.5,
+	settlingBrews: 3
+};
+
+export const GRINDER_MIN = DEFAULT_GRINDER_DIAL.min;
+export const GRINDER_MAX = DEFAULT_GRINDER_DIAL.max;
+export const GRINDER_SETTLING_BREWS = DEFAULT_GRINDER_DIAL.settlingBrews;
 
 export const TARGET_SHOT_MIN_SEC = 18;
 export const TARGET_SHOT_MAX_SEC = 26;
@@ -24,6 +32,7 @@ export interface ShotDiagnosisInput {
 	puck?: ShotPuck;
 	shotSeconds?: number | null;
 	settlingBrewsRemaining?: number;
+	dial?: GrinderDialSpec;
 }
 
 export interface ShotDiagnosisResult {
@@ -46,14 +55,23 @@ export interface ShotTimeEvaluation {
 	score: number;
 }
 
-export function clampGrinderSetting(value: number): number {
-	if (!Number.isFinite(value)) return 3.5;
-	const clamped = Math.min(GRINDER_MAX, Math.max(GRINDER_MIN, value));
-	return Math.round(clamped * 2) / 2;
+export function clampGrinderSetting(
+	value: number,
+	dial: GrinderDialSpec = DEFAULT_GRINDER_DIAL
+): number {
+	const mid = dial.min + (dial.max - dial.min) / 2;
+	const safeVal = Number.isFinite(value) ? value : mid;
+	const clamped = Math.min(dial.max, Math.max(dial.min, safeVal));
+	const step = dial.step === 1 ? 1 : 0.5;
+	const snapped = Math.round((clamped - dial.min) / step) * step + dial.min;
+	return Math.round(Math.min(dial.max, Math.max(dial.min, snapped)) * 10) / 10;
 }
 
-export function formatGrinderSetting(value: number): string {
-	const safe = clampGrinderSetting(value);
+export function formatGrinderSetting(
+	value: number,
+	dial: GrinderDialSpec = DEFAULT_GRINDER_DIAL
+): string {
+	const safe = clampGrinderSetting(value, dial);
 	return Number.isInteger(safe) ? `${safe}` : safe.toFixed(1);
 }
 
@@ -62,6 +80,33 @@ export function getRoastPreset(roastLevel: RoastLevel) {
 		ROAST_LEVEL_OPTIONS.find((r) => r.id === roastLevel) ??
 		ROAST_LEVEL_OPTIONS[1]
 	);
+}
+
+/**
+ * Scales the roast starting dial cleanly to any machine's grinder range
+ * (e.g. 1–7 De'Longhi, 1–12 Philips, 1–6 Jura/Siemens).
+ */
+export function getRoastSuggestedDial(
+	roastLevel: RoastLevel,
+	dial: GrinderDialSpec = DEFAULT_GRINDER_DIAL
+): number {
+	const preset = getRoastPreset(roastLevel);
+	if (dial.min === 1 && dial.max === 7 && dial.step === 0.5) {
+		return preset.suggestedDial;
+	}
+	const normalized = (preset.suggestedDial - 1) / 6; // 0..1 on the reference 1–7 scale
+	const scaled = dial.min + normalized * (dial.max - dial.min);
+	return clampGrinderSetting(scaled, dial);
+}
+
+export function getDialStops(dial: GrinderDialSpec = DEFAULT_GRINDER_DIAL): number[] {
+	const stops: number[] = [];
+	const start = Math.round(dial.min);
+	const end = Math.round(dial.max);
+	for (let i = start; i <= end; i++) {
+		stops.push(i);
+	}
+	return stops;
 }
 
 export function evaluateShotTime(seconds: number): ShotTimeEvaluation {
@@ -81,13 +126,15 @@ export function evaluateShotTime(seconds: number): ShotTimeEvaluation {
 }
 
 /**
- * Evaluates espresso extraction signals on a 1–7 conical burr grinder
- * (1 = finest, 7 = coarsest) and recommends at most 1 click per adjustment.
+ * Evaluates espresso extraction signals on a conical/ceramic burr grinder
+ * (min = finest, max = coarsest) and recommends at most 1 full click per adjustment.
  */
 export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
-	const current = clampGrinderSetting(input.currentSetting);
+	const dial = input.dial ?? DEFAULT_GRINDER_DIAL;
+	const current = clampGrinderSetting(input.currentSetting, dial);
 	const settling = Math.max(0, Math.round(input.settlingBrewsRemaining ?? 0));
 	const waitForSettling = settling > 0;
+	const targetSettling = Math.max(1, dial.settlingBrews);
 
 	const flowScore = input.flow === 'gushing' ? -2 : input.flow === 'slow' ? 2 : 0;
 	const cremaScore = input.crema === 'pale-thin' ? -1.5 : input.crema === 'dark-hollow' ? 1.5 : 0;
@@ -104,7 +151,7 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 
 	const totalScore = Math.round((flowScore + cremaScore + tasteScore + puckScore + timeScore) * 10) / 10;
 
-	// Detect strong conflicting cues (e.g. fast gushing shot that still tastes bitter, or slow choked shot tasting sour)
+	// Detect strong conflicting cues
 	const flowTasteConflict =
 		(input.flow === 'slow' && input.taste === 'sour-watery') ||
 		(input.flow === 'gushing' && input.taste === 'bitter-harsh');
@@ -121,16 +168,16 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 				? 'Slow flow with sour taste usually points to uneven extraction (channeling), a very light/dense roast, or low brew temperature rather than too coarse a grind.'
 				: 'Fast flow with bitter taste often comes from very dark/oily beans, high aroma dose, or bitter-sour confusion.',
 			actionStep: isSlowSour
-				? `Keep the dial at ${formatGrinderSetting(current)} for now. Try bumping aroma or temperature up, or rinse the brew unit if flow stays uneven.`
-				: `Keep the dial at ${formatGrinderSetting(current)} and try lowering coffee aroma by 1 bean first, or step 0.5 click finer if crema is also pale.`,
+				? `Keep the dial at ${formatGrinderSetting(current, dial)} for now. Try bumping aroma or temperature up, or rinse the brew unit if flow stays uneven.`
+				: `Keep the dial at ${formatGrinderSetting(current, dial)} and try lowering coffee aroma by 1 bean first, or step slightly finer if crema is also pale.`,
 			secondaryTip:
-				'If you recently changed the grinder, pull 2–3 shots so retained grounds clear before chasing taste.',
+				`If you recently changed the grinder, pull ${targetSettling} shots so retained grounds clear before chasing taste.`,
 			waitForSettling,
 			atDialLimit: false
 		};
 	}
 
-	// Sweet spot check: balanced taste & steady flow (or total score near 0)
+	// Sweet spot check
 	if (Math.abs(totalScore) < 1.5) {
 		const slightNote =
 			totalScore !== 0 && timeEval && timeEval.zone !== 'sweet-spot'
@@ -143,18 +190,20 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 			deltaClicks: 0,
 			headline: 'Sweet Spot — Dialed In!',
 			summary: slightNote,
-			actionStep: `Keep your grinder locked at setting ${formatGrinderSetting(current)} for this bag.`,
+			actionStep: `Keep your grinder locked at setting ${formatGrinderSetting(current, dial)} for this bag.`,
 			secondaryTip:
-				'As beans age over 2–3 weeks they degas and flow slightly faster — nudge 0.5 click finer if shots speed up later.',
+				'As beans age over 2–3 weeks they degas and flow slightly faster — nudge 1 small step finer if shots speed up later.',
 			waitForSettling: false,
 			atDialLimit: false
 		};
 	}
 
 	const needsFiner = totalScore < 0;
-	const magnitude = Math.abs(totalScore) >= 3.5 ? 1 : 0.5;
+	const fineStep = dial.step;
+	const strongStep = dial.step === 1 ? 1 : 1;
+	const magnitude = Math.abs(totalScore) >= 3.5 ? strongStep : fineStep;
 	const rawTarget = needsFiner ? current - magnitude : current + magnitude;
-	const recommendedSetting = clampGrinderSetting(rawTarget);
+	const recommendedSetting = clampGrinderSetting(rawTarget, dial);
 	const deltaClicks = Math.round((recommendedSetting - current) * 10) / 10;
 	const atDialLimit = deltaClicks === 0;
 
@@ -184,16 +233,16 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 			score: totalScore,
 			recommendedSetting: current,
 			deltaClicks: 0,
-			headline: needsFiner ? 'Already at Finest (1)' : 'Already at Coarsest (7)',
+			headline: needsFiner ? `Already at Finest (${dial.min})` : `Already at Coarsest (${dial.max})`,
 			summary: reasonText,
 			actionStep: needsFiner
 				? input.aromaLevel < 5
-					? `The dial is already at 1. Increase Coffee Aroma from ${input.aromaLevel}/5 to ${input.aromaLevel + 1}/5 beans for a larger dose and richer body.`
-					: 'The dial is at 1 and aroma is maxed. Use fresher medium/medium-dark beans or a slightly shorter espresso volume.'
+					? `The dial is already at ${dial.min}. Increase Coffee Aroma from ${input.aromaLevel}/5 to ${input.aromaLevel + 1}/5 beans for a larger dose and richer body.`
+					: `The dial is at ${dial.min} and aroma is maxed. Use fresher medium/medium-dark beans or a slightly shorter espresso volume.`
 				: input.aromaLevel > 1
-					? `The dial is already at 7. Lower Coffee Aroma from ${input.aromaLevel}/5 to ${input.aromaLevel - 1}/5 beans to reduce resistance and bitterness.`
-					: 'The dial is at 7 and aroma is at minimum. Check that beans aren’t overly oily and rinse the brew unit.',
-			secondaryTip: 'Never force the grinder dial past its 1 or 7 stops.',
+					? `The dial is already at ${dial.max}. Lower Coffee Aroma from ${input.aromaLevel}/5 to ${input.aromaLevel - 1}/5 beans to reduce resistance and bitterness.`
+					: `The dial is at ${dial.max} and aroma is at minimum. Check that beans aren’t overly oily and rinse the brew unit.`,
+			secondaryTip: `Never force the grinder dial past its ${dial.min} or ${dial.max} stops.`,
 			waitForSettling,
 			atDialLimit: true
 		};
@@ -201,20 +250,20 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 
 	const clickLabel = Math.abs(deltaClicks) === 1 ? '1 click' : '½ click';
 	const directionWord = needsFiner ? 'finer' : 'coarser';
-	const arrowDirection = needsFiner ? 'toward 1' : 'toward 7';
+	const arrowDirection = needsFiner ? `toward ${dial.min}` : `toward ${dial.max}`;
 
 	return {
 		verdict: needsFiner ? 'finer' : 'coarser',
 		score: totalScore,
 		recommendedSetting,
 		deltaClicks,
-		headline: `Turn ${clickLabel} ${directionWord} (${formatGrinderSetting(current)} → ${formatGrinderSetting(recommendedSetting)})`,
+		headline: `Turn ${clickLabel} ${directionWord} (${formatGrinderSetting(current, dial)} → ${formatGrinderSetting(recommendedSetting, dial)})`,
 		summary: reasonText,
-		actionStep: `ONLY while the grinder is actively running, turn the dial ${clickLabel} ${arrowDirection} to ${formatGrinderSetting(recommendedSetting)}. Then brew 3 coffees before adjusting again.`,
+		actionStep: `ONLY while the grinder is actively running, turn the dial ${clickLabel} ${arrowDirection} to ${formatGrinderSetting(recommendedSetting, dial)}. Then brew ${targetSettling} coffees before adjusting again.`,
 		secondaryTip:
 			waitForSettling
 				? `Heads up: you still have ${settling} settling ${settling === 1 ? 'brew' : 'brews'} left from your last dial change. Wait until the chute clears before turning again.`
-				: 'Small adjustments avoid choking the brew unit — let 3 shots settle so old grounds clear the chute.',
+				: `Small adjustments avoid choking the brew unit — let ${targetSettling} shots settle so old grounds clear the chute.`,
 		waitForSettling,
 		atDialLimit: false
 	};

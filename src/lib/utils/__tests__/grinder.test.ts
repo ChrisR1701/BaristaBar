@@ -129,4 +129,35 @@ describe('grinder dial-in engine', () => {
 			getRoastPreset('dark').suggestedDial
 		);
 	});
+
+	it('adapts clamping, roast suggestions, and shot diagnosis to 1–12 and 1–6 grinder dials', () => {
+		const philipsDial = { min: 1, max: 12, step: 1 as const, settlingBrews: 3 };
+		expect(clampGrinderSetting(5.6, philipsDial)).toBe(6);
+		expect(clampGrinderSetting(14, philipsDial)).toBe(12);
+		expect(formatGrinderSetting(6, philipsDial)).toBe('6');
+
+		const res = diagnoseShot({
+			currentSetting: 6,
+			aromaLevel: 3,
+			flow: 'gushing',
+			crema: 'pale-thin',
+			taste: 'sour-watery',
+			shotSeconds: 12,
+			dial: philipsDial
+		});
+		expect(res.verdict).toBe('finer');
+		expect(res.recommendedSetting).toBe(5);
+		expect(res.deltaClicks).toBe(-1);
+
+		const atPhilipsMax = diagnoseShot({
+			currentSetting: 12,
+			aromaLevel: 4,
+			flow: 'slow',
+			crema: 'dark-hollow',
+			taste: 'bitter-harsh',
+			dial: philipsDial
+		});
+		expect(atPhilipsMax.atDialLimit).toBe(true);
+		expect(atPhilipsMax.recommendedSetting).toBe(12);
+	});
 });

@@ -207,6 +207,28 @@ export interface GrinderState {
 }
 
 export type VolumeDisplayMode = 'lines' | 'ml';
+export type MilkSystemType = 'dual-carafe' | 'single-carafe' | 'intake-tube';
+
+export interface GrinderDialSpec {
+	min: number;
+	max: number;
+	step: 0.5 | 1;
+	settlingBrews: number;
+}
+
+export interface MachineProfile {
+	id: string;
+	presetId: string;
+	brand: string;
+	name: string;
+	milkSystem: MilkSystemType;
+	/** For intake-tube machines: true draws straight from milk carton with no jug capacity cap */
+	directFromCarton: boolean;
+	grinderDial: GrinderDialSpec;
+	waterTankLiters?: number;
+	beanHopperGrams?: number;
+	notes: string;
+}
 
 export interface AppSettings {
 	unit: VolumeUnit;
@@ -218,6 +240,7 @@ export interface AppSettings {
 
 export interface AppState {
 	schemaVersion: 1;
+	machine: MachineProfile;
 	carafes: Record<CarafeId, CarafeConfig>;
 	drinks: DrinkRecipe[];
 	profiles: UserProfile[];

@@ -1,3 +1,7 @@
+import {
+	createMachineProfileFromPreset,
+	DEFAULT_MACHINE_PRESET_ID
+} from '$lib/data/machines';
 import type {
 	AppState,
 	CarafeConfig,
@@ -288,9 +292,11 @@ export function createDefaultGrinderState(nowIso = new Date().toISOString()): Ap
 
 export function createDefaultState(nowIso = new Date().toISOString()): AppState {
 	const profiles = createDefaultProfiles();
+	const defaultPreset = createMachineProfileFromPreset(DEFAULT_MACHINE_PRESET_ID);
 	return {
 		schemaVersion: 1,
-		carafes: createDefaultCarafes(),
+		machine: defaultPreset.machine,
+		carafes: defaultPreset.carafes,
 		drinks: createDefaultDrinks(),
 		profiles,
 		activeProfileId: profiles[0].id,
@@ -302,7 +308,7 @@ export function createDefaultState(nowIso = new Date().toISOString()): AppState 
 		onboardingCompleted: false,
 		settings: {
 			unit: 'ml',
-			displayMode: 'lines',
+			displayMode: defaultPreset.defaultDisplayMode,
 			themeMode: 'dark',
 			includeBuffer: true,
 			milkDensity: 1.03

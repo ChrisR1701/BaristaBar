@@ -1,6 +1,15 @@
 import { createDefaultState } from '$lib/data/defaults';
-import type { AppState, CarafeConfig, DrinkRecipe, DrinkSize } from '$lib/types/domain';
+import type {
+	AppState,
+	CarafeConfig,
+	DrinkRecipe,
+	DrinkSize,
+	GrinderDialSpec,
+	MachineProfile,
+	MilkSystemType
+} from '$lib/types/domain';
 import { DRINK_SIZES } from '$lib/types/domain';
+import { clampGrinderSetting } from '$lib/utils/grinder';
 
 export const STORAGE_KEY = 'baristabar:state:v1';
 const LEGACY_STORAGE_KEYS = ['delonghi-assistant:state:v1', 'cremalab:state:v1'] as const;
@@ -87,6 +96,70 @@ export function validateAppState(candidate: unknown): {
 
 	const fallback = createDefaultState();
 
+	const hydrateMachineProfile = (rawMachine: unknown): MachineProfile => {
+		if (!isRecord(rawMachine)) {
+			return fallback.machine;
+		}
+		const validMilkSystems = new Set<MilkSystemType>(['dual-carafe', 'single-carafe', 'intake-tube']);
+		const milkSystem: MilkSystemType = validMilkSystems.has(rawMachine.milkSystem as MilkSystemType)
+			? (rawMachine.milkSystem as MilkSystemType)
+			: fallback.machine.milkSystem;
+
+		const rawDial = isRecord(rawMachine.grinderDial) ? rawMachine.grinderDial : null;
+		const min =
+			rawDial && typeof rawDial.min === 'number' && Number.isFinite(rawDial.min) && rawDial.min >= 0
+				? Math.round(rawDial.min)
+				: fallback.machine.grinderDial.min;
+		const rawMax =
+			rawDial && typeof rawDial.max === 'number' && Number.isFinite(rawDial.max)
+				? Math.round(rawDial.max)
+				: fallback.machine.grinderDial.max;
+		const max = Math.max(min + 1, Math.min(30, rawMax));
+		const step: 0.5 | 1 = rawDial && rawDial.step === 1 ? 1 : 0.5;
+		const settlingBrews =
+			rawDial && typeof rawDial.settlingBrews === 'number' && Number.isFinite(rawDial.settlingBrews)
+				? Math.min(5, Math.max(1, Math.round(rawDial.settlingBrews)))
+				: fallback.machine.grinderDial.settlingBrews;
+
+		return {
+			id:
+				typeof rawMachine.id === 'string' && rawMachine.id.trim()
+					? rawMachine.id.trim()
+					: fallback.machine.id,
+			presetId:
+				typeof rawMachine.presetId === 'string' && rawMachine.presetId.trim()
+					? rawMachine.presetId.trim()
+					: fallback.machine.presetId,
+			brand:
+				typeof rawMachine.brand === 'string' && rawMachine.brand.trim()
+					? rawMachine.brand.trim()
+					: fallback.machine.brand,
+			name:
+				typeof rawMachine.name === 'string' && rawMachine.name.trim()
+					? rawMachine.name.trim()
+					: fallback.machine.name,
+			milkSystem,
+			directFromCarton:
+				typeof rawMachine.directFromCarton === 'boolean'
+					? rawMachine.directFromCarton
+					: milkSystem === 'intake-tube',
+			grinderDial: { min, max, step, settlingBrews },
+			waterTankLiters:
+				typeof rawMachine.waterTankLiters === 'number' && rawMachine.waterTankLiters > 0
+					? rawMachine.waterTankLiters
+					: undefined,
+			beanHopperGrams:
+				typeof rawMachine.beanHopperGrams === 'number' && rawMachine.beanHopperGrams > 0
+					? rawMachine.beanHopperGrams
+					: undefined,
+			notes: typeof rawMachine.notes === 'string' ? rawMachine.notes : ''
+		};
+	};
+
+	const hydratedMachine = hydrateMachineProfile(candidate.machine);
+	const isLegacyMagnificaDuo =
+		!isRecord(candidate.machine) || hydratedMachine.presetId === 'delonghi-magnifica-duo';
+
 	// Seamlessly upgrade legacy 2-notch [100, 200] / 280 ml default carafes & old default names
 	const upgradeCarafeIfLegacyDefault = (cfg: CarafeConfig, def: CarafeConfig): CarafeConfig => {
 		let next: CarafeConfig = {
@@ -101,28 +174,30 @@ export function validateAppState(candidate: unknown): {
 		if (next.name === 'LatteCrema Hot' || next.name === 'LatteCrema Cool') {
 			next = { ...next, name: def.name };
 		}
-		const isLegacy280 =
-			next.maxMl === 280 &&
-			next.minMl === 40 &&
-			next.notchesMl.length === 2 &&
-			next.notchesMl[0] === 100 &&
-			next.notchesMl[1] === 200;
-		const isLegacy300 =
-			next.maxMl === 300 &&
-			next.minMl === 50 &&
-			next.notchesMl.length === 5 &&
-			next.notchesMl[0] === 50 &&
-			next.notchesMl[1] === 100 &&
-			next.notchesMl[2] === 150 &&
-			next.notchesMl[3] === 200 &&
-			next.notchesMl[4] === 250;
-		if (isLegacy280 || isLegacy300) {
-			next = {
-				...next,
-				maxMl: def.maxMl,
-				minMl: def.minMl,
-				notchesMl: [...def.notchesMl]
-			};
+		if (isLegacyMagnificaDuo) {
+			const isLegacy280 =
+				next.maxMl === 280 &&
+				next.minMl === 40 &&
+				next.notchesMl.length === 2 &&
+				next.notchesMl[0] === 100 &&
+				next.notchesMl[1] === 200;
+			const isLegacy300 =
+				next.maxMl === 300 &&
+				next.minMl === 50 &&
+				next.notchesMl.length === 5 &&
+				next.notchesMl[0] === 50 &&
+				next.notchesMl[1] === 100 &&
+				next.notchesMl[2] === 150 &&
+				next.notchesMl[3] === 200 &&
+				next.notchesMl[4] === 250;
+			if (isLegacy280 || isLegacy300) {
+				next = {
+					...next,
+					maxMl: def.maxMl,
+					minMl: def.minMl,
+					notchesMl: [...def.notchesMl]
+				};
+			}
 		}
 		return next;
 	};
@@ -212,7 +287,10 @@ export function validateAppState(candidate: unknown): {
 		return upgraded;
 	};
 
-	const hydrateGrinderState = (rawGrinder: unknown): AppState['grinder'] => {
+	const hydrateGrinderState = (
+		rawGrinder: unknown,
+		dial: GrinderDialSpec
+	): AppState['grinder'] => {
 		if (!isRecord(rawGrinder) || !Array.isArray(rawGrinder.beans) || rawGrinder.beans.length === 0) {
 			return fallback.grinder;
 		}
@@ -220,13 +298,16 @@ export function validateAppState(candidate: unknown): {
 		const beans = rawGrinder.beans
 			.filter((b): b is Record<string, unknown> => isRecord(b) && typeof b.id === 'string' && typeof b.name === 'string')
 			.map((b) => {
-				const rawSetting = typeof b.grinderSetting === 'number' && Number.isFinite(b.grinderSetting) ? b.grinderSetting : 3.5;
-				const clampedSetting = Math.round(Math.min(7, Math.max(1, rawSetting)) * 2) / 2;
+				const rawSetting =
+					typeof b.grinderSetting === 'number' && Number.isFinite(b.grinderSetting)
+						? b.grinderSetting
+						: clampGrinderSetting((dial.min + dial.max) / 2, dial);
+				const clampedSetting = clampGrinderSetting(rawSetting, dial);
 				const rawAroma = typeof b.aromaLevel === 'number' ? Math.round(b.aromaLevel) : 3;
 				const aromaLevel = Math.min(5, Math.max(1, rawAroma)) as 1 | 2 | 3 | 4 | 5;
 				const settling =
 					typeof b.settlingBrewsRemaining === 'number' && Number.isFinite(b.settlingBrewsRemaining)
-						? Math.min(3, Math.max(0, Math.round(b.settlingBrewsRemaining)))
+						? Math.min(dial.settlingBrews, Math.max(0, Math.round(b.settlingBrewsRemaining)))
 						: 0;
 				return {
 					id: b.id as string,
@@ -270,6 +351,7 @@ export function validateAppState(candidate: unknown): {
 
 	const hydrated: AppState = {
 		schemaVersion: 1,
+		machine: hydratedMachine,
 		carafes: {
 			hot: upgradeCarafeIfLegacyDefault(candidate.carafes.hot, fallback.carafes.hot),
 			cool: upgradeCarafeIfLegacyDefault(candidate.carafes.cool, fallback.carafes.cool)
@@ -288,7 +370,7 @@ export function validateAppState(candidate: unknown): {
 			typeof candidate.totalBrewsLogged === 'number' && candidate.totalBrewsLogged >= 0
 				? candidate.totalBrewsLogged
 				: 0,
-		grinder: hydrateGrinderState(candidate.grinder),
+		grinder: hydrateGrinderState(candidate.grinder, hydratedMachine.grinderDial),
 		onboardingCompleted:
 			typeof candidate.onboardingCompleted === 'boolean' ? candidate.onboardingCompleted : true,
 		settings: {

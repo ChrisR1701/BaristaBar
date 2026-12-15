@@ -3,9 +3,11 @@
 	import {
 		AlertTriangle,
 		Check,
+		Cpu,
 		Download,
 		Edit3,
 		Flame,
+		Milk,
 		Plus,
 		RotateCcw,
 		Snowflake,
@@ -19,10 +21,16 @@
 		PROFILE_ICON_KEYS,
 		type ProfileIconKey
 	} from '$lib/components/ProfileIcon.svelte';
+	import {
+		DEFAULT_MACHINE_PRESET_ID,
+		MACHINE_PRESETS,
+		MILK_SYSTEM_LABELS
+	} from '$lib/data/machines';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
 		MILK_DENSITY_PRESETS,
 		type CarafeId,
+		type MilkSystemType,
 		type ThemeMode,
 		type VolumeDisplayMode
 	} from '$lib/types/domain';
@@ -35,12 +43,24 @@
 	let resetDialogOpen = $state(false);
 	let importError = $state('');
 
+	let selectedPresetId = $state(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID);
 	let hotNotchesText = $state(appStore.state.carafes.hot.notchesMl.join(', '));
 	let coolNotchesText = $state(appStore.state.carafes.cool.notchesMl.join(', '));
+
+	const machine = $derived(appStore.state.machine);
+	const isDualCarafe = $derived(machine.milkSystem === 'dual-carafe');
+	const isIntakeTube = $derived(machine.milkSystem === 'intake-tube');
+	const visibleCarafeIds = $derived<readonly CarafeId[]>(
+		isDualCarafe ? (['hot', 'cool'] as const) : (['hot'] as const)
+	);
+	const hasCarafeNotches = $derived(!isIntakeTube && appStore.state.carafes.hot.notchesMl.length > 0);
 
 	$effect(() => {
 		hotNotchesText = appStore.state.carafes.hot.notchesMl.join(', ');
 		coolNotchesText = appStore.state.carafes.cool.notchesMl.join(', ');
+		if (appStore.state.machine.presetId) {
+			selectedPresetId = appStore.state.machine.presetId;
+		}
 	});
 
 	function parseNotches(raw: string, maxMl: number): number[] {
@@ -75,6 +95,21 @@
 			`${appStore.state.carafes[id].name} lines set to ${notches.join(', ')} ml.`,
 			'success'
 		);
+	}
+
+	function handleApplyPreset() {
+		appStore.selectMachinePreset(selectedPresetId);
+	}
+
+	function updateDialField(field: 'min' | 'max' | 'settlingBrews', raw: string) {
+		const num = Math.round(Number(raw));
+		if (!Number.isFinite(num)) return;
+		appStore.updateMachineProfile({
+			grinderDial: {
+				...appStore.state.machine.grinderDial,
+				[field]: num
+			}
+		});
 	}
 
 	function handleAddProfile(e: SubmitEvent) {
@@ -133,15 +168,173 @@
 
 <div class="space-y-6">
 	<div>
-		<h2 class="text-xl font-bold tracking-tight">Carafes, Profiles &amp; Backup</h2>
+		<h2 class="text-xl font-bold tracking-tight">Machine, Milk System &amp; Profiles</h2>
 		<p class="text-xs sm:text-sm text-surface-600-400">
-			Fine-tune your carafe geometry, manage household profiles, and export offline JSON backups.
+			Switch espresso machine profiles, fine-tune carafe or milk jug settings, manage household profiles, and export offline backups.
 		</p>
 	</div>
 
-	<!-- Dual Carafe Configuration -->
-	<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-		{#each (['hot', 'cool'] as const) as cid (cid)}
+	<!-- Coffee Machine Profile Card -->
+	<section class="card border border-primary-500/35 bg-surface-100-900/80 p-4 sm:p-5 space-y-4">
+		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+			<div class="flex items-center gap-2.5">
+				<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl preset-tonal-primary">
+					<Cpu class="h-4.5 w-4.5" />
+				</div>
+				<div>
+					<h3 class="font-bold text-base">Coffee Machine Profile</h3>
+					<p class="text-xs text-surface-600-400">
+						Active: <strong>{machine.brand === 'Custom' || machine.brand === 'Universal' ? machine.name : `${machine.brand} ${machine.name}`}</strong>
+						· {MILK_SYSTEM_LABELS[machine.milkSystem].title} · Grinder {machine.grinderDial.min}–{machine.grinderDial.max}
+					</p>
+				</div>
+			</div>
+		</div>
+
+		<!-- Preset Switcher -->
+		<div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+			<label class="label flex-1 space-y-1">
+				<span class="label-text text-xs font-semibold">Machine Preset</span>
+				<select
+					class="select bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
+					bind:value={selectedPresetId}
+				>
+					{#each MACHINE_PRESETS as preset (preset.id)}
+						<option value={preset.id}>
+							{preset.brand === 'Custom' || preset.brand === 'Universal'
+								? preset.name
+								: `${preset.brand} ${preset.name}`} — {preset.shortTag}
+						</option>
+					{/each}
+				</select>
+			</label>
+			<button
+				type="button"
+				class="btn btn-sm preset-filled-primary-500 font-semibold h-10 shrink-0"
+				onclick={handleApplyPreset}
+			>
+				<Check class="h-4 w-4" />
+				<span>Apply Preset</span>
+			</button>
+		</div>
+
+		<!-- Editable Machine Customization Fields -->
+		<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2 border-t border-surface-200-800/70">
+			<label class="label space-y-1">
+				<span class="label-text text-xs font-semibold">Custom Display Name</span>
+				<input
+					type="text"
+					class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
+					value={machine.name}
+					onchange={(e) => appStore.updateMachineProfile({ name: e.currentTarget.value.trim() || machine.name })}
+				/>
+			</label>
+
+			<div class="space-y-1">
+				<span class="label-text text-xs font-semibold block">Milk System Type</span>
+				<SegmentedControl
+					value={machine.milkSystem}
+					onValueChange={(e) => {
+						if (
+							e.value === 'dual-carafe' ||
+							e.value === 'single-carafe' ||
+							e.value === 'intake-tube'
+						) {
+							appStore.updateMachineProfile({ milkSystem: e.value as MilkSystemType });
+						}
+					}}
+				>
+					<SegmentedControl.Control
+						class="grid grid-cols-3 bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg w-full"
+					>
+						<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
+						<SegmentedControl.Item value="dual-carafe" class="py-1.5 text-[11px] font-semibold cursor-pointer text-center">
+							<SegmentedControl.ItemText>Dual Carafe</SegmentedControl.ItemText>
+							<SegmentedControl.ItemHiddenInput />
+						</SegmentedControl.Item>
+						<SegmentedControl.Item value="single-carafe" class="py-1.5 text-[11px] font-semibold cursor-pointer text-center">
+							<SegmentedControl.ItemText>Single Carafe</SegmentedControl.ItemText>
+							<SegmentedControl.ItemHiddenInput />
+						</SegmentedControl.Item>
+						<SegmentedControl.Item value="intake-tube" class="py-1.5 text-[11px] font-semibold cursor-pointer text-center">
+							<SegmentedControl.ItemText>Intake Tube</SegmentedControl.ItemText>
+							<SegmentedControl.ItemHiddenInput />
+						</SegmentedControl.Item>
+					</SegmentedControl.Control>
+				</SegmentedControl>
+			</div>
+		</div>
+
+		<!-- Grinder Dial Spec -->
+		<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+			<label class="label space-y-1">
+				<span class="label-text text-xs font-semibold">Grinder Min</span>
+				<input
+					type="number"
+					min="0"
+					max="10"
+					class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+					value={machine.grinderDial.min}
+					onchange={(e) => updateDialField('min', e.currentTarget.value)}
+				/>
+			</label>
+			<label class="label space-y-1">
+				<span class="label-text text-xs font-semibold">Grinder Max</span>
+				<input
+					type="number"
+					min="2"
+					max="30"
+					class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+					value={machine.grinderDial.max}
+					onchange={(e) => updateDialField('max', e.currentTarget.value)}
+				/>
+			</label>
+			<div class="space-y-1">
+				<span class="label-text text-xs font-semibold block">Dial Step</span>
+				<div class="grid grid-cols-2 gap-1">
+					<button
+						type="button"
+						class="btn btn-sm py-2 text-xs font-semibold {machine.grinderDial.step === 0.5
+							? 'preset-filled-primary-500'
+							: 'preset-tonal-surface'}"
+						onclick={() =>
+							appStore.updateMachineProfile({
+								grinderDial: { ...machine.grinderDial, step: 0.5 }
+							})}
+					>
+						0.5
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm py-2 text-xs font-semibold {machine.grinderDial.step === 1
+							? 'preset-filled-primary-500'
+							: 'preset-tonal-surface'}"
+						onclick={() =>
+							appStore.updateMachineProfile({
+								grinderDial: { ...machine.grinderDial, step: 1 }
+							})}
+					>
+						1.0
+					</button>
+				</div>
+			</div>
+			<label class="label space-y-1">
+				<span class="label-text text-xs font-semibold">Settling Brews</span>
+				<input
+					type="number"
+					min="1"
+					max="5"
+					class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+					value={machine.grinderDial.settlingBrews}
+					onchange={(e) => updateDialField('settlingBrews', e.currentTarget.value)}
+				/>
+			</label>
+		</div>
+	</section>
+
+	<!-- Milk Container / Carafe Configuration -->
+	<div class="grid grid-cols-1 {isDualCarafe ? 'md:grid-cols-2' : ''} gap-4">
+		{#each visibleCarafeIds as cid (cid)}
 			{@const cfg = appStore.state.carafes[cid]}
 			{@const isHot = cid === 'hot'}
 			<section
@@ -149,31 +342,64 @@
 					? 'border-primary-500/30'
 					: 'border-secondary-500/35'}"
 			>
-				<div class="flex items-center gap-2.5">
-					<div
-						class="flex h-9 w-9 items-center justify-center rounded-xl {isHot
-							? 'preset-tonal-primary'
-							: 'preset-tonal-secondary'}"
-					>
-						{#if isHot}
-							<Flame class="h-4.5 w-4.5" />
-						{:else}
-							<Snowflake class="h-4.5 w-4.5" />
-						{/if}
-					</div>
-					<div>
-						<h3 class="font-bold text-base">{cfg.name}</h3>
-						<p class="text-xs text-surface-600-400">{cfg.lidLabel} · Geometry &amp; Carafe Lines</p>
+				<div class="flex items-center justify-between gap-2.5 flex-wrap">
+					<div class="flex items-center gap-2.5">
+						<div
+							class="flex h-9 w-9 items-center justify-center rounded-xl {isHot
+								? 'preset-tonal-primary'
+								: 'preset-tonal-secondary'}"
+						>
+							{#if isIntakeTube}
+								<Milk class="h-4.5 w-4.5" />
+							{:else if isHot}
+								<Flame class="h-4.5 w-4.5" />
+							{:else}
+								<Snowflake class="h-4.5 w-4.5" />
+							{/if}
+						</div>
+						<div>
+							<h3 class="font-bold text-base">
+								{isIntakeTube ? 'Milk Jug / Intake Tube' : cfg.name}
+							</h3>
+							<p class="text-xs text-surface-600-400">
+								{isIntakeTube
+									? 'Configure pitcher capacity or direct-from-carton mode'
+									: `${cfg.lidLabel} · Geometry & Carafe Lines`}
+							</p>
+						</div>
 					</div>
 				</div>
 
+				{#if isIntakeTube}
+					<Switch
+						checked={machine.directFromCarton}
+						onCheckedChange={(e) => appStore.setDirectFromCarton(e.checked)}
+						class="flex items-center justify-between gap-3 py-1 cursor-pointer rounded-xl bg-surface-200-800/40 px-3"
+					>
+						<div>
+							<Switch.Label class="text-xs font-semibold block">
+								Direct from Milk Carton Mode
+							</Switch.Label>
+							<span class="text-[11px] text-surface-600-400">
+								Shows total ml drawn with no jug overflow cap
+							</span>
+						</div>
+						<Switch.Control class="w-10 h-5 shrink-0">
+							<Switch.Thumb />
+						</Switch.Control>
+						<Switch.HiddenInput />
+					</Switch>
+				{/if}
+
 				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 					<label class="label space-y-1">
-						<span class="label-text text-xs font-semibold">MAX Capacity (ml)</span>
+						<span class="label-text text-xs font-semibold">
+							{isIntakeTube ? 'Milk Jug Capacity (ml)' : 'MAX Capacity (ml)'}
+						</span>
 						<input
 							type="number"
 							min="100"
-							max="800"
+							max="1500"
 							class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
 							value={cfg.maxMl}
 							onchange={(e) => updateCarafeField(cid, 'maxMl', e.currentTarget.value)}
@@ -205,40 +431,42 @@
 					</label>
 				</div>
 
-				<div class="space-y-1.5">
-					<div class="flex items-center justify-between gap-2">
-						<span class="label-text text-xs font-semibold block">
-							Numbered Carafe Lines 1–5 (ml, comma-separated)
-						</span>
-						<button
-							type="button"
-							class="text-[11px] font-semibold text-primary-500 hover:underline cursor-pointer"
-							onclick={() => autoSpaceFiveLines(cid)}
-						>
-							Auto-space 1–5
-						</button>
+				{#if !isIntakeTube}
+					<div class="space-y-1.5">
+						<div class="flex items-center justify-between gap-2">
+							<span class="label-text text-xs font-semibold block">
+								Numbered Carafe Lines 1–5 (ml, leave blank for ml-only)
+							</span>
+							<button
+								type="button"
+								class="text-[11px] font-semibold text-primary-500 hover:underline cursor-pointer"
+								onclick={() => autoSpaceFiveLines(cid)}
+							>
+								Auto-space 1–5
+							</button>
+						</div>
+						<div class="flex gap-2">
+							{#if isHot}
+								<input
+									type="text"
+									class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm flex-1"
+									placeholder="e.g., 58, 115, 173, 230, 288"
+									bind:value={hotNotchesText}
+								/>
+							{:else}
+								<input
+									type="text"
+									class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm flex-1"
+									placeholder="e.g., 58, 115, 173, 230, 288"
+									bind:value={coolNotchesText}
+								/>
+							{/if}
+							<button type="button" class="btn btn-sm preset-tonal-primary" onclick={() => saveNotches(cid)}>
+								Apply
+							</button>
+						</div>
 					</div>
-					<div class="flex gap-2">
-						{#if isHot}
-							<input
-								type="text"
-								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm flex-1"
-								placeholder="58, 115, 173, 230, 288"
-								bind:value={hotNotchesText}
-							/>
-						{:else}
-							<input
-								type="text"
-								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm flex-1"
-								placeholder="58, 115, 173, 230, 288"
-								bind:value={coolNotchesText}
-							/>
-						{/if}
-						<button type="button" class="btn btn-sm preset-tonal-primary" onclick={() => saveNotches(cid)}>
-							Apply
-						</button>
-					</div>
-				</div>
+				{/if}
 			</section>
 		{/each}
 	</div>
@@ -422,29 +650,37 @@
 					<div>
 						<span class="text-xs font-semibold block">Milk Display</span>
 						<span class="text-[11px] text-surface-600-400">
-							Round to practical ½ notches on the glass or show ml
+							{#if hasCarafeNotches}
+								Round to practical ½ notches on the glass or show ml
+							{:else}
+								Using ml readout (no numbered carafe notches configured)
+							{/if}
 						</span>
 					</div>
-					<SegmentedControl
-						value={appStore.state.settings.displayMode}
-						onValueChange={(e) => {
-							if (e.value === 'lines' || e.value === 'ml') {
-								appStore.setDisplayMode(e.value as VolumeDisplayMode);
-							}
-						}}
-					>
-						<SegmentedControl.Control class="bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg">
-							<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
-							<SegmentedControl.Item value="lines" class="px-3 py-1 text-xs font-semibold cursor-pointer">
-								<SegmentedControl.ItemText>Carafe Lines</SegmentedControl.ItemText>
-								<SegmentedControl.ItemHiddenInput />
-							</SegmentedControl.Item>
-							<SegmentedControl.Item value="ml" class="px-3 py-1 text-xs font-semibold cursor-pointer">
-								<SegmentedControl.ItemText>ml</SegmentedControl.ItemText>
-								<SegmentedControl.ItemHiddenInput />
-							</SegmentedControl.Item>
-						</SegmentedControl.Control>
-					</SegmentedControl>
+					{#if hasCarafeNotches}
+						<SegmentedControl
+							value={appStore.state.settings.displayMode}
+							onValueChange={(e) => {
+								if (e.value === 'lines' || e.value === 'ml') {
+									appStore.setDisplayMode(e.value as VolumeDisplayMode);
+								}
+							}}
+						>
+							<SegmentedControl.Control class="bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg">
+								<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
+								<SegmentedControl.Item value="lines" class="px-3 py-1 text-xs font-semibold cursor-pointer">
+									<SegmentedControl.ItemText>Carafe Lines</SegmentedControl.ItemText>
+									<SegmentedControl.ItemHiddenInput />
+								</SegmentedControl.Item>
+								<SegmentedControl.Item value="ml" class="px-3 py-1 text-xs font-semibold cursor-pointer">
+									<SegmentedControl.ItemText>ml</SegmentedControl.ItemText>
+									<SegmentedControl.ItemHiddenInput />
+								</SegmentedControl.Item>
+							</SegmentedControl.Control>
+						</SegmentedControl>
+					{:else}
+						<span class="badge preset-tonal-primary text-xs font-bold">ml</span>
+					{/if}
 				</div>
 
 				<Switch

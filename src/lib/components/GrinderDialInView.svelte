@@ -37,14 +37,28 @@
 		diagnoseShot,
 		evaluateShotTime,
 		formatGrinderSetting,
+		getDialStops,
 		getRoastPreset,
-		GRINDER_MAX,
-		GRINDER_MIN,
-		GRINDER_SETTLING_BREWS,
+		getRoastSuggestedDial,
 		TARGET_SHOT_MAX_SEC,
 		TARGET_SHOT_MIN_SEC
 	} from '$lib/utils/grinder';
 
+	const dial = $derived(appStore.state.machine.grinderDial);
+	const dialStops = $derived(getDialStops(dial));
+	const dialMid = $derived(Math.round((dial.min + dial.max) / 2));
+	const dialGridClass = $derived(
+		dialStops.length === 5
+			? 'grid-cols-5'
+			: dialStops.length === 6
+				? 'grid-cols-6'
+				: dialStops.length === 7
+					? 'grid-cols-7'
+					: 'grid-cols-6'
+	);
+	const settlingSteps = $derived(
+		Array.from({ length: dial.settlingBrews }, (_, i) => i + 1)
+	);
 	const activeBean = $derived(appStore.activeBean);
 	const roastPreset = $derived(getRoastPreset(activeBean.roastLevel));
 
@@ -112,7 +126,8 @@
 			taste,
 			puck,
 			shotSeconds: elapsedSeconds > 0 ? elapsedSeconds : undefined,
-			settlingBrewsRemaining: activeBean.settlingBrewsRemaining
+			settlingBrewsRemaining: activeBean.settlingBrewsRemaining,
+			dial
 		})
 	);
 
@@ -183,7 +198,7 @@
 		beanRoaster = '';
 		beanRoastLevel = 'medium';
 		const preset = getRoastPreset('medium');
-		beanDial = preset.suggestedDial;
+		beanDial = getRoastSuggestedDial('medium', dial);
 		beanAroma = preset.suggestedAroma;
 		beanNotes = '';
 		beanDialogOpen = true;
@@ -194,7 +209,7 @@
 		beanName = bean.name;
 		beanRoaster = bean.roaster;
 		beanRoastLevel = bean.roastLevel;
-		beanDial = bean.grinderSetting;
+		beanDial = clampGrinderSetting(bean.grinderSetting, dial);
 		beanAroma = bean.aromaLevel;
 		beanNotes = bean.notes;
 		beanDialogOpen = true;
@@ -204,7 +219,7 @@
 		beanRoastLevel = roast;
 		if (!editingBean) {
 			const preset = getRoastPreset(roast);
-			beanDial = preset.suggestedDial;
+			beanDial = getRoastSuggestedDial(roast, dial);
 			beanAroma = preset.suggestedAroma;
 		}
 	}
@@ -223,8 +238,6 @@
 		});
 		beanDialogOpen = false;
 	}
-
-	const dialStops = [1, 2, 3, 4, 5, 6, 7] as const;
 
 	const flowOptions: ReadonlyArray<{ value: ShotFlowSpeed; title: string; desc: string }> = [
 		{ value: 'gushing', title: 'Fast / Gushing', desc: 'Rushes out watery or splashing' },
@@ -305,7 +318,7 @@
 					>
 						{#each appStore.state.grinder.beans as bean (bean.id)}
 							<option value={bean.id}>
-								{bean.name} (#{formatGrinderSetting(bean.grinderSetting)})
+								{bean.name} (#{formatGrinderSetting(bean.grinderSetting, dial)})
 							</option>
 						{/each}
 					</select>
@@ -326,45 +339,45 @@
 			</div>
 		</div>
 
-		<!-- Interactive 1–7 Grinder Dial Strip + Aroma -->
+		<!-- Interactive Grinder Dial Strip + Aroma -->
 		<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-1">
 			<div class="md:col-span-8 space-y-2">
 				<div class="flex items-center justify-between gap-2 text-xs">
 					<span class="font-semibold text-surface-700-300">
-						Current Machine Grinder Dial
+						Current Grinder Dial ({appStore.state.machine.name})
 					</span>
 					<div class="flex items-center gap-1.5">
 						<button
 							type="button"
 							class="btn-icon btn-icon-xs preset-tonal-surface"
-							onclick={() => appStore.adjustActiveBeanDial(activeBean.grinderSetting - 0.5)}
-							disabled={activeBean.grinderSetting <= GRINDER_MIN}
-							aria-label="Half click finer"
-							title="0.5 click finer"
+							onclick={() => appStore.adjustActiveBeanDial(activeBean.grinderSetting - dial.step)}
+							disabled={activeBean.grinderSetting <= dial.min}
+							aria-label="{dial.step} step finer"
+							title="{dial.step} step finer"
 						>
 							<Minus class="h-3.5 w-3.5" />
 						</button>
 						<span class="badge preset-filled-primary-500 text-xs font-extrabold tabular-nums px-2.5">
-							Setting {formatGrinderSetting(activeBean.grinderSetting)} / 7
+							Setting {formatGrinderSetting(activeBean.grinderSetting, dial)} / {dial.max}
 						</span>
 						<button
 							type="button"
 							class="btn-icon btn-icon-xs preset-tonal-surface"
-							onclick={() => appStore.adjustActiveBeanDial(activeBean.grinderSetting + 0.5)}
-							disabled={activeBean.grinderSetting >= GRINDER_MAX}
-							aria-label="Half click coarser"
-							title="0.5 click coarser"
+							onclick={() => appStore.adjustActiveBeanDial(activeBean.grinderSetting + dial.step)}
+							disabled={activeBean.grinderSetting >= dial.max}
+							aria-label="{dial.step} step coarser"
+							title="{dial.step} step coarser"
 						>
 							<Plus class="h-3.5 w-3.5" />
 						</button>
 					</div>
 				</div>
 
-				<!-- 1..7 Interactive Dial Scale -->
-				<div class="grid grid-cols-7 gap-1.5">
+				<!-- Interactive Dial Scale -->
+				<div class="grid {dialGridClass} gap-1.5">
 					{#each dialStops as stop (stop)}
 						{@const isExact = activeBean.grinderSetting === stop}
-						{@const isHalfAbove = activeBean.grinderSetting === stop + 0.5}
+						{@const isHalfAbove = dial.step === 0.5 && activeBean.grinderSetting === stop + 0.5}
 						<button
 							type="button"
 							class="relative rounded-lg border py-2 text-center text-xs font-bold tabular-nums cursor-pointer transition-all {isExact
@@ -384,9 +397,9 @@
 					{/each}
 				</div>
 				<div class="flex items-center justify-between text-[11px] text-surface-600-400">
-					<span>1 · Finest (slower, richer)</span>
-					<span>4 · Middle</span>
-					<span>7 · Coarsest (faster, lighter)</span>
+					<span>{dial.min} · Finest (slower, richer)</span>
+					<span>{dialMid} · Middle</span>
+					<span>{dial.max} · Coarsest (faster, lighter)</span>
 				</div>
 			</div>
 
@@ -418,9 +431,9 @@
 			</div>
 		</div>
 
-		<!-- 3-Brew Grind Retention Settling Banner -->
+		<!-- Grind Retention Settling Banner -->
 		{#if activeBean.settlingBrewsRemaining > 0}
-			{@const completedSettling = GRINDER_SETTLING_BREWS - activeBean.settlingBrewsRemaining}
+			{@const completedSettling = Math.max(0, dial.settlingBrews - activeBean.settlingBrewsRemaining)}
 			<div
 				class="rounded-xl border border-warning-500/45 bg-warning-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
 			>
@@ -428,10 +441,10 @@
 					<div class="flex items-center gap-2 flex-wrap">
 						<AlertTriangle class="h-4 w-4 text-warning-500 shrink-0" />
 						<p class="text-xs sm:text-sm font-bold">
-							Settling Brews: {completedSettling} / {GRINDER_SETTLING_BREWS} pulled
+							Settling Brews: {completedSettling} / {dial.settlingBrews} pulled
 							{#if activeBean.lastAdjustedFrom !== undefined}
 								<span class="font-normal text-surface-600-400 tabular-nums">
-									({formatGrinderSetting(activeBean.lastAdjustedFrom)} → {formatGrinderSetting(activeBean.grinderSetting)})
+									({formatGrinderSetting(activeBean.lastAdjustedFrom, dial)} → {formatGrinderSetting(activeBean.grinderSetting, dial)})
 								</span>
 							{/if}
 						</p>
@@ -442,7 +455,7 @@
 						{activeBean.settlingBrewsRemaining === 1 ? 'coffee' : 'coffees'} so retained grounds clear the chute before turning again.
 					</p>
 					<div class="flex items-center gap-1.5 pt-0.5">
-						{#each [1, 2, 3] as stepNum (stepNum)}
+						{#each settlingSteps as stepNum (stepNum)}
 							<span
 								class="h-2 w-10 rounded-full transition-colors {stepNum <= completedSettling
 									? 'bg-success-500'
@@ -726,7 +739,7 @@
 							</p>
 							<div class="flex items-center gap-2 mt-0.5">
 								<span class="text-2xl sm:text-3xl font-extrabold tabular-nums">
-									{formatGrinderSetting(activeBean.grinderSetting)}
+									{formatGrinderSetting(activeBean.grinderSetting, dial)}
 								</span>
 								{#if diagnosis.deltaClicks !== 0}
 									{#if diagnosis.deltaClicks < 0}
@@ -735,7 +748,7 @@
 										<ArrowRight class="h-5 w-5 text-primary-500" />
 									{/if}
 									<span class="text-2xl sm:text-3xl font-extrabold tabular-nums text-primary-600-400">
-										{formatGrinderSetting(diagnosis.recommendedSetting)}
+										{formatGrinderSetting(diagnosis.recommendedSetting, dial)}
 									</span>
 								{:else if diagnosis.verdict === 'sweet-spot'}
 									<CheckCircle2 class="h-6 w-6 text-success-500" />
@@ -769,7 +782,7 @@
 							onclick={handleApplyRecommendation}
 						>
 							<Sparkles class="h-4 w-4" />
-							<span>Mark Dialed In at {formatGrinderSetting(activeBean.grinderSetting)} &amp; Log</span>
+							<span>Mark Dialed In at {formatGrinderSetting(activeBean.grinderSetting, dial)} &amp; Log</span>
 						</button>
 					{:else if diagnosis.deltaClicks !== 0}
 						<button
@@ -779,7 +792,7 @@
 						>
 							<CheckCircle2 class="h-4 w-4" />
 							<span>
-								Apply Setting {formatGrinderSetting(diagnosis.recommendedSetting)} &amp; Start 3-Brew Tracker
+								Apply Setting {formatGrinderSetting(diagnosis.recommendedSetting, dial)} &amp; Start {dial.settlingBrews}-Brew Tracker
 							</span>
 						</button>
 						<button
@@ -796,7 +809,7 @@
 							onclick={handleLogOnly}
 						>
 							<CheckCircle2 class="h-4 w-4" />
-							<span>Log Shot at Setting {formatGrinderSetting(activeBean.grinderSetting)}</span>
+							<span>Log Shot at Setting {formatGrinderSetting(activeBean.grinderSetting, dial)}</span>
 						</button>
 					{/if}
 				</div>
@@ -838,7 +851,7 @@
 											{/if}
 										</div>
 										<p class="text-[11px] text-surface-600-400 tabular-nums">
-											{preset.label} · Dial <strong>#{formatGrinderSetting(bean.grinderSetting)}</strong> · Aroma {bean.aromaLevel}/5
+											{preset.label} · Dial <strong>#{formatGrinderSetting(bean.grinderSetting, dial)}</strong> · Aroma {bean.aromaLevel}/5
 										</p>
 									</button>
 
@@ -910,9 +923,9 @@
 											</div>
 											<div class="flex items-center justify-between text-[11px] text-surface-600-400 tabular-nums">
 												<span>
-													Dial #{formatGrinderSetting(entry.grinderSetting)}
+													Dial #{formatGrinderSetting(entry.grinderSetting, dial)}
 													{#if entry.recommendedSetting !== entry.grinderSetting}
-														→ #{formatGrinderSetting(entry.recommendedSetting)}
+														→ #{formatGrinderSetting(entry.recommendedSetting, dial)}
 													{/if}
 													{#if entry.shotSeconds}
 														· {entry.shotSeconds} s
@@ -989,6 +1002,7 @@
 						<span class="label-text text-xs font-semibold block">Roast Level</span>
 						<div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
 							{#each ROAST_LEVEL_OPTIONS as r (r.id)}
+								{@const suggested = getRoastSuggestedDial(r.id, dial)}
 								<button
 									type="button"
 									class="rounded-lg border px-2.5 py-2 text-left text-xs cursor-pointer transition-colors {beanRoastLevel === r.id
@@ -997,7 +1011,7 @@
 									onclick={() => selectRoastInDialog(r.id)}
 								>
 									<span class="block">{r.label}</span>
-									<span class="text-[10px] opacity-80">Start ~{r.suggestedDial}</span>
+									<span class="text-[10px] opacity-80">Start ~{formatGrinderSetting(suggested, dial)}</span>
 								</button>
 							{/each}
 						</div>
@@ -1005,18 +1019,18 @@
 
 					<div class="space-y-2">
 						<div class="flex items-center justify-between text-xs font-semibold">
-							<span>Grinder Dial Setting (1 = Finest, 7 = Coarsest)</span>
+							<span>Grinder Dial Setting ({dial.min} = Finest, {dial.max} = Coarsest)</span>
 							<span class="badge preset-tonal-primary tabular-nums font-bold">
-								#{formatGrinderSetting(beanDial)}
+								#{formatGrinderSetting(beanDial, dial)}
 							</span>
 						</div>
 						<Slider
-							min={GRINDER_MIN}
-							max={GRINDER_MAX}
-							step={0.5}
+							min={dial.min}
+							max={dial.max}
+							step={dial.step}
 							value={[beanDial]}
 							onValueChange={(e) => {
-								beanDial = clampGrinderSetting(e.value[0] ?? 3.5);
+								beanDial = clampGrinderSetting(e.value[0] ?? dialMid, dial);
 							}}
 						>
 							<Slider.Control class="py-2">

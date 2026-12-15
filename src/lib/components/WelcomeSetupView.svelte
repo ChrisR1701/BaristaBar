@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { SegmentedControl } from '@skeletonlabs/skeleton-svelte';
+	import { SegmentedControl, Switch } from '@skeletonlabs/skeleton-svelte';
 	import {
 		ArrowLeft,
 		ArrowRight,
 		Check,
 		Coffee,
+		Cpu,
 		Flame,
 		Gauge,
 		Minus,
@@ -21,31 +22,92 @@
 		PROFILE_ICON_KEYS,
 		type ProfileIconKey
 	} from '$lib/components/ProfileIcon.svelte';
+	import {
+		DEFAULT_MACHINE_PRESET_ID,
+		getMachinePreset,
+		MACHINE_PRESETS,
+		MILK_SYSTEM_LABELS
+	} from '$lib/data/machines';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
 		DRINK_SIZES,
 		ROAST_LEVEL_OPTIONS,
 		type DrinkSize,
 		type FavoritePreset,
+		type GrinderDialSpec,
+		type MilkSystemType,
 		type RoastLevel,
 		type ThemeMode
 	} from '$lib/types/domain';
 	import {
 		clampGrinderSetting,
 		formatGrinderSetting,
+		getDialStops,
 		getRoastPreset,
-		GRINDER_MAX,
-		GRINDER_MIN
+		getRoastSuggestedDial
 	} from '$lib/utils/grinder';
 	import { formatLineAmount } from '$lib/utils/carafe';
 	import { formatVolume } from '$lib/utils/units';
 
 	const unit = $derived(appStore.state.settings.unit);
-	const displayMode = $derived(appStore.state.settings.displayMode);
 
-	let step = $state<1 | 2 | 3>(1);
+	let step = $state<1 | 2 | 3 | 4>(1);
 
-	// Step 1: Profile & Appearance
+	// Step 1: Coffee Machine Profile
+	let selectedPresetId = $state(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID);
+	let customMachineName = $state(
+		appStore.state.machine.presetId === 'custom-machine' ? appStore.state.machine.name : ''
+	);
+	let customMilkSystem = $state<MilkSystemType>(appStore.state.machine.milkSystem);
+	let customDirectFromCarton = $state(appStore.state.machine.directFromCarton);
+	let customGrinderMax = $state(appStore.state.machine.grinderDial.max);
+	let customGrinderStep = $state<0.5 | 1>(appStore.state.machine.grinderDial.step);
+	let customContainerMaxMl = $state(appStore.state.carafes.hot.maxMl);
+
+	const activePreset = $derived(getMachinePreset(selectedPresetId));
+	const activeMilkSystem = $derived<MilkSystemType>(
+		selectedPresetId === 'custom-machine' ? customMilkSystem : activePreset.milkSystem
+	);
+	const activeDial = $derived<GrinderDialSpec>(
+		selectedPresetId === 'custom-machine'
+			? {
+					min: 1,
+					max: Math.max(3, Math.min(20, Math.round(customGrinderMax || 7))),
+					step: customGrinderStep,
+					settlingBrews: 3
+				}
+			: activePreset.grinderDial
+	);
+	const activeCarafes = $derived(activePreset.carafes);
+	const activeUseLines = $derived(
+		selectedPresetId !== 'custom-machine' &&
+			activePreset.defaultDisplayMode === 'lines' &&
+			activePreset.carafes.hot.notchesMl.length > 0
+	);
+
+	function selectPreset(presetId: string) {
+		selectedPresetId = presetId;
+		const preset = getMachinePreset(presetId);
+		const nextDial: GrinderDialSpec =
+			presetId === 'custom-machine'
+				? {
+						min: 1,
+						max: Math.max(3, Math.min(20, Math.round(customGrinderMax || 7))),
+						step: customGrinderStep,
+						settlingBrews: 3
+					}
+				: preset.grinderDial;
+		grinderSetting = getRoastSuggestedDial(roastLevel, nextDial);
+		if (presetId === 'custom-machine') {
+			customMilkSystem = 'single-carafe';
+			customDirectFromCarton = false;
+			customGrinderMax = 7;
+			customGrinderStep = 0.5;
+			customContainerMaxMl = 350;
+		}
+	}
+
+	// Step 2: Profile & Appearance
 	let profileName = $state(
 		appStore.activeProfile.name === 'Home Barista' ? '' : appStore.activeProfile.name
 	);
@@ -56,14 +118,20 @@
 	);
 	let themeMode = $state<ThemeMode>(appStore.state.settings.themeMode);
 
-	// Step 2: Favorite Quick Pours
+	// Step 3: Favorite Quick Pours
 	let defaultSize = $state<DrinkSize>('M');
 	let selectedMap = $state<Record<string, DrinkSize>>(
 		Object.fromEntries(appStore.activeProfile.favorites.map((f) => [f.drinkId, f.size]))
 	);
 
+	const visibleSetupDrinks = $derived(
+		appStore.state.drinks.filter(
+			(d) => activeMilkSystem !== 'single-carafe' || d.carafe === 'hot' || d.isCustom
+		)
+	);
+
 	const selectedFavorites = $derived<FavoritePreset[]>(
-		appStore.state.drinks
+		visibleSetupDrinks
 			.filter((d) => selectedMap[d.id] !== undefined)
 			.map((d) => ({ drinkId: d.id, size: selectedMap[d.id] }))
 	);
@@ -91,7 +159,7 @@
 		selectedMap = next;
 	}
 
-	// Step 3: Current Beans & Grinder Starting Point
+	// Step 4: Current Beans & Grinder Starting Point
 	let beanName = $state(
 		appStore.activeBean.name === 'House Espresso Beans' ? '' : appStore.activeBean.name
 	);
@@ -101,7 +169,17 @@
 	let aromaLevel = $state<1 | 2 | 3 | 4 | 5>(appStore.activeBean.aromaLevel);
 
 	const currentRoastPreset = $derived(getRoastPreset(roastLevel));
-	const dialStops = [1, 2, 3, 4, 5, 6, 7] as const;
+	const dialStops = $derived(getDialStops(activeDial));
+	const dialMid = $derived(Math.round((activeDial.min + activeDial.max) / 2));
+	const dialGridClass = $derived(
+		dialStops.length === 5
+			? 'grid-cols-5'
+			: dialStops.length === 6
+				? 'grid-cols-6'
+				: dialStops.length === 7
+					? 'grid-cols-7'
+					: 'grid-cols-6'
+	);
 
 	function selectTheme(mode: ThemeMode) {
 		themeMode = mode;
@@ -111,26 +189,38 @@
 	function selectRoast(roast: RoastLevel) {
 		roastLevel = roast;
 		const preset = getRoastPreset(roast);
-		grinderSetting = preset.suggestedDial;
+		grinderSetting = getRoastSuggestedDial(roast, activeDial);
 		aromaLevel = preset.suggestedAroma;
 	}
 
 	function goNext() {
-		if (step < 3) {
-			step = (step + 1) as 1 | 2 | 3;
+		if (step < 4) {
+			step = (step + 1) as 1 | 2 | 3 | 4;
 			if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
 		}
 	}
 
 	function goBack() {
 		if (step > 1) {
-			step = (step - 1) as 1 | 2 | 3;
+			step = (step - 1) as 1 | 2 | 3 | 4;
 			if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
 		}
 	}
 
 	function handleFinish() {
 		appStore.completeOnboarding({
+			machinePresetId: selectedPresetId,
+			customMachine:
+				selectedPresetId === 'custom-machine'
+					? {
+							name: customMachineName,
+							milkSystem: customMilkSystem,
+							directFromCarton: customDirectFromCarton,
+							grinderMax: customGrinderMax,
+							grinderStep: customGrinderStep,
+							containerMaxMl: customContainerMaxMl
+						}
+					: undefined,
 			profileName: profileName.trim() || 'Home Barista',
 			avatarEmoji: avatarIcon,
 			themeMode,
@@ -138,13 +228,12 @@
 			beanName: beanName.trim() || 'House Espresso Beans',
 			beanRoaster,
 			roastLevel,
-			grinderSetting,
+			grinderSetting: clampGrinderSetting(grinderSetting, activeDial),
 			aromaLevel
 		});
 	}
 
 	function handleSkip() {
-		// Restore stored theme if the user toggled theme and then skipped
 		appStore.applyThemeToDocument(appStore.state.settings.themeMode);
 		appStore.skipOnboarding();
 	}
@@ -166,7 +255,7 @@
 				</div>
 				<div>
 					<span class="block font-bold text-base tracking-tight leading-tight">BaristaBar</span>
-					<span class="text-[11px] text-surface-600-400">Quick Setup · Step {step} of 3</span>
+					<span class="text-[11px] text-surface-600-400">Quick Setup · Step {step} of 4</span>
 				</div>
 			</div>
 
@@ -179,16 +268,16 @@
 			</button>
 		</div>
 
-		<!-- 3-Step Progress Bar -->
+		<!-- 4-Step Progress Bar -->
 		<div class="mx-auto w-full max-w-2xl px-4 pb-3">
-			<div class="grid grid-cols-3 gap-2">
-				{#each [1, 2, 3] as idx (idx)}
+			<div class="grid grid-cols-4 gap-2">
+				{#each [1, 2, 3, 4] as idx (idx)}
 					<button
 						type="button"
 						class="h-1.5 rounded-full transition-colors cursor-pointer {idx <= step
 							? 'bg-primary-500'
 							: 'bg-surface-200-800'}"
-						onclick={() => (step = idx as 1 | 2 | 3)}
+						onclick={() => (step = idx as 1 | 2 | 3 | 4)}
 						aria-label="Go to step {idx}"
 					></button>
 				{/each}
@@ -199,17 +288,17 @@
 	<!-- Step Content -->
 	<main class="flex-1 mx-auto w-full max-w-2xl px-4 py-6 sm:py-8 space-y-6">
 		{#if step === 1}
-			<!-- STEP 1: Welcome, Profile & Theme -->
+			<!-- STEP 1: Choose Your Coffee Machine -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Sparkles class="h-3.5 w-3.5" />
 					Welcome to BaristaBar
 				</span>
 				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-					Dial in your espresso bar in 30 seconds
+					Pick your espresso machine
 				</h1>
 				<p class="text-sm text-surface-600-400 leading-relaxed">
-					Calculate exact Hot &amp; Cool carafe fill lines, tune your 1–7 grinder dial for each coffee bag, and stay on top of machine care — all saved privately on your device.
+					BaristaBar adapts its milk gauge (Dual Carafe, Single Carafe, or Intake Tube), grinder dial scale, and care schedule to your machine. You can customize or switch anytime in Settings.
 				</p>
 			</div>
 
@@ -217,22 +306,184 @@
 			<div class="grid grid-cols-3 gap-2.5">
 				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
 					<Scale class="h-4 w-4 text-primary-500" />
-					<p class="text-xs font-bold">Carafe Lines</p>
-					<p class="text-[11px] text-surface-600-400 leading-snug">Zero wasted milk on Hot &amp; Cool pours</p>
+					<p class="text-xs font-bold">Exact Milk</p>
+					<p class="text-[11px] text-surface-600-400 leading-snug">Carafe lines, jug ml, or carton mode</p>
 				</div>
 				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
 					<Gauge class="h-4 w-4 text-primary-500" />
 					<p class="text-xs font-bold">Grinder Helper</p>
-					<p class="text-[11px] text-surface-600-400 leading-snug">Shot timer &amp; 1–7 dial recommendations</p>
+					<p class="text-[11px] text-surface-600-400 leading-snug">Matched to your burr dial scale</p>
 				</div>
 				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
 					<Wrench class="h-4 w-4 text-primary-500" />
 					<p class="text-xs font-bold">Care Alerts</p>
-					<p class="text-[11px] text-surface-600-400 leading-snug">Carafe cleans, filter &amp; descale logs</p>
+					<p class="text-[11px] text-surface-600-400 leading-snug">Tailored milk, filter &amp; descale logs</p>
 				</div>
 			</div>
 
-			<!-- Profile Name, Icon & Appearance Card -->
+			<!-- Machine Preset Cards -->
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+				{#each MACHINE_PRESETS as preset (preset.id)}
+					{@const isSelected = selectedPresetId === preset.id}
+					<button
+						type="button"
+						class="card border p-3.5 text-left space-y-1.5 cursor-pointer transition-all {isSelected
+							? 'border-primary-500 bg-primary-500/10 ring-1 ring-primary-500/50'
+							: 'border-surface-200-800 bg-surface-100-900/75 hover:border-surface-400-600'}"
+						onclick={() => selectPreset(preset.id)}
+					>
+						<div class="flex items-start justify-between gap-2">
+							<div class="min-w-0">
+								<span class="text-[10px] font-bold uppercase tracking-wider text-surface-500 block">
+									{preset.brand}
+								</span>
+								<h3 class="font-bold text-sm leading-snug">{preset.name}</h3>
+							</div>
+							<span
+								class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border {isSelected
+									? 'preset-filled-primary-500 border-primary-500'
+									: 'border-surface-300-700 bg-surface-50-950'}"
+							>
+								{#if isSelected}
+									<Check class="h-3 w-3" />
+								{/if}
+							</span>
+						</div>
+						<p class="text-[11px] font-semibold text-primary-600-400">{preset.shortTag}</p>
+						<p class="text-[11px] text-surface-600-400 leading-snug">{preset.notes}</p>
+					</button>
+				{/each}
+			</div>
+
+			<!-- Inline Custom Machine Quick Config -->
+			{#if selectedPresetId === 'custom-machine'}
+				<section class="card border border-primary-500/40 bg-surface-100-900/80 p-4 space-y-4">
+					<div class="flex items-center gap-2">
+						<Cpu class="h-4 w-4 text-primary-500" />
+						<h3 class="font-bold text-sm">Configure Your Machine</h3>
+					</div>
+
+					<label class="label space-y-1">
+						<span class="label-text text-xs font-semibold">Machine Name</span>
+						<input
+							type="text"
+							class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
+							placeholder="e.g., Jura E8, Siemens EQ.6, Sage Oracle..."
+							bind:value={customMachineName}
+						/>
+					</label>
+
+					<div class="space-y-1.5">
+						<span class="label-text text-xs font-semibold block">Milk System Type</span>
+						<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+							{#each (['dual-carafe', 'single-carafe', 'intake-tube'] as const) as sys (sys)}
+								<button
+									type="button"
+									class="rounded-xl border p-2.5 text-left cursor-pointer transition-all {customMilkSystem === sys
+										? 'border-primary-500 bg-primary-500/12 ring-1 ring-primary-500/50'
+										: 'border-surface-200-800 bg-surface-50-950/60 hover:border-surface-400-600'}"
+									onclick={() => {
+										customMilkSystem = sys;
+										if (sys === 'intake-tube') {
+											customContainerMaxMl = 500;
+											customDirectFromCarton = true;
+										}
+									}}
+								>
+									<p class="text-xs font-bold">{MILK_SYSTEM_LABELS[sys].title}</p>
+									<p class="text-[10px] text-surface-600-400 mt-0.5 leading-snug">
+										{MILK_SYSTEM_LABELS[sys].subtitle}
+									</p>
+								</button>
+							{/each}
+						</div>
+					</div>
+
+					{#if customMilkSystem === 'intake-tube'}
+						<Switch
+							checked={customDirectFromCarton}
+							onCheckedChange={(e) => (customDirectFromCarton = e.checked)}
+							class="flex items-center justify-between gap-3 py-1 cursor-pointer"
+						>
+							<div>
+								<Switch.Label class="text-xs font-semibold block">Draw direct from milk carton</Switch.Label>
+								<span class="text-[11px] text-surface-600-400">
+									No jug overflow cap — toggle to Milk Jug anytime on the Brew Bar
+								</span>
+							</div>
+							<Switch.Control class="w-10 h-5 shrink-0">
+								<Switch.Thumb />
+							</Switch.Control>
+							<Switch.HiddenInput />
+						</Switch>
+					{/if}
+
+					<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+						<label class="label space-y-1">
+							<span class="label-text text-xs font-semibold">
+								{customMilkSystem === 'intake-tube' ? 'Jug Capacity (ml)' : 'Carafe MAX (ml)'}
+							</span>
+							<input
+								type="number"
+								min="100"
+								max="1500"
+								step="10"
+								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+								bind:value={customContainerMaxMl}
+							/>
+						</label>
+						<label class="label space-y-1">
+							<span class="label-text text-xs font-semibold">Grinder Dial Max (1–N)</span>
+							<input
+								type="number"
+								min="3"
+								max="20"
+								step="1"
+								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+								bind:value={customGrinderMax}
+							/>
+						</label>
+						<div class="space-y-1">
+							<span class="label-text text-xs font-semibold block">Dial Increments</span>
+							<div class="grid grid-cols-2 gap-1">
+								<button
+									type="button"
+									class="btn btn-sm text-xs font-semibold {customGrinderStep === 0.5
+										? 'preset-filled-primary-500'
+										: 'preset-tonal-surface'}"
+									onclick={() => (customGrinderStep = 0.5)}
+								>
+									0.5 steps
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm text-xs font-semibold {customGrinderStep === 1
+										? 'preset-filled-primary-500'
+										: 'preset-tonal-surface'}"
+									onclick={() => (customGrinderStep = 1)}
+								>
+									1.0 steps
+								</button>
+							</div>
+						</div>
+					</div>
+				</section>
+			{/if}
+		{:else if step === 2}
+			<!-- STEP 2: Profile & Appearance -->
+			<div class="space-y-2">
+				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
+					<Coffee class="h-3.5 w-3.5" />
+					Your Barista Profile
+				</span>
+				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+					Personalize your bar
+				</h1>
+				<p class="text-sm text-surface-600-400 leading-relaxed">
+					Set up your profile name, icon, and preferred theme. You can add household profiles anytime in Settings — all stored privately on your device.
+				</p>
+			</div>
+
 			<section class="card border border-surface-200-800 bg-surface-100-900/80 p-4 sm:p-5 space-y-5">
 				<div class="flex items-center gap-3">
 					<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl preset-tonal-primary">
@@ -306,8 +557,8 @@
 					</SegmentedControl>
 				</div>
 			</section>
-		{:else if step === 2}
-			<!-- STEP 2: Pin Favorite Quick Pours & Default Size -->
+		{:else if step === 3}
+			<!-- STEP 3: Pin Favorite Quick Pours & Default Size -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Star class="h-3.5 w-3.5 fill-current" />
@@ -357,11 +608,11 @@
 
 			<!-- Drink Selection Grid -->
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-				{#each appStore.state.drinks as drink (drink.id)}
+				{#each visibleSetupDrinks as drink (drink.id)}
 					{@const pinnedSize = selectedMap[drink.id]}
 					{@const isPinned = pinnedSize !== undefined}
 					{@const displaySize = pinnedSize ?? defaultSize}
-					{@const isHot = drink.carafe === 'hot'}
+					{@const isHot = activeMilkSystem !== 'dual-carafe' || drink.carafe === 'hot'}
 
 					<div
 						class="card border p-3.5 space-y-2.5 transition-all {isPinned
@@ -378,23 +629,25 @@
 							<div class="min-w-0">
 								<div class="flex items-center gap-1.5 flex-wrap">
 									<span class="font-bold text-sm">{drink.name}</span>
-									<span
-										class="badge text-[10px] font-semibold gap-0.5 {isHot
-											? 'preset-tonal-primary'
-											: 'preset-tonal-secondary'}"
-									>
-										{#if isHot}
-											<Flame class="h-2.5 w-2.5" />
-											Hot
-										{:else}
-											<Snowflake class="h-2.5 w-2.5" />
-											Cool
-										{/if}
-									</span>
+									{#if activeMilkSystem === 'dual-carafe'}
+										<span
+											class="badge text-[10px] font-semibold gap-0.5 {drink.carafe === 'hot'
+												? 'preset-tonal-primary'
+												: 'preset-tonal-secondary'}"
+										>
+											{#if drink.carafe === 'hot'}
+												<Flame class="h-2.5 w-2.5" />
+												Hot
+											{:else}
+												<Snowflake class="h-2.5 w-2.5" />
+												Cool
+											{/if}
+										</span>
+									{/if}
 								</div>
 								<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
-									Size {displaySize} · {displayMode === 'lines'
-										? formatLineAmount(drink.sizes[displaySize].ml, appStore.state.carafes[drink.carafe])
+									Size {displaySize} · {activeUseLines
+										? formatLineAmount(drink.sizes[displaySize].ml, activeCarafes[drink.carafe])
 										: `~${formatVolume(drink.sizes[displaySize].ml, unit)}`} milk
 								</p>
 							</div>
@@ -433,7 +686,7 @@
 				{/each}
 			</div>
 		{:else}
-			<!-- STEP 3: Current Coffee Beans & Starting Grinder Dial -->
+			<!-- STEP 4: Current Coffee Beans & Starting Grinder Dial -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Gauge class="h-3.5 w-3.5" />
@@ -443,7 +696,7 @@
 					What beans are in your hopper?
 				</h1>
 				<p class="text-sm text-surface-600-400 leading-relaxed">
-					Pick your roast level to get a smart starting position on your 1–7 burr grinder, or set whatever your machine is currently dialed to.
+					Pick your roast level to get a smart starting position on your {activeDial.min}–{activeDial.max} grinder, or set whatever your machine is currently dialed to.
 				</p>
 			</div>
 
@@ -474,6 +727,7 @@
 					<span class="label-text text-xs font-semibold block">Roast Level</span>
 					<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
 						{#each ROAST_LEVEL_OPTIONS as opt (opt.id)}
+							{@const suggested = getRoastSuggestedDial(opt.id, activeDial)}
 							<button
 								type="button"
 								class="rounded-xl border p-2.5 text-left cursor-pointer transition-all {roastLevel === opt.id
@@ -483,7 +737,7 @@
 							>
 								<p class="text-xs font-bold">{opt.label}</p>
 								<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
-									Suggested dial: #{opt.suggestedDial}
+									Suggested dial: #{formatGrinderSetting(suggested, activeDial)}
 								</p>
 							</button>
 						{/each}
@@ -493,39 +747,41 @@
 					</p>
 				</div>
 
-				<!-- 1–7 Grinder Dial Selector -->
+				<!-- Grinder Dial Selector -->
 				<div class="space-y-2">
 					<div class="flex items-center justify-between gap-2 text-xs">
-						<span class="font-semibold">Starting Grinder Dial (1–7)</span>
+						<span class="font-semibold">Starting Grinder Dial ({activeDial.min}–{activeDial.max})</span>
 						<div class="flex items-center gap-1.5">
 							<button
 								type="button"
 								class="btn-icon btn-icon-xs preset-tonal-surface"
-								onclick={() => (grinderSetting = clampGrinderSetting(grinderSetting - 0.5))}
-								disabled={grinderSetting <= GRINDER_MIN}
-								aria-label="Half click finer"
+								onclick={() =>
+									(grinderSetting = clampGrinderSetting(grinderSetting - activeDial.step, activeDial))}
+								disabled={grinderSetting <= activeDial.min}
+								aria-label="Finer step"
 							>
 								<Minus class="h-3.5 w-3.5" />
 							</button>
 							<span class="badge preset-filled-primary-500 text-xs font-extrabold tabular-nums px-2.5">
-								Setting {formatGrinderSetting(grinderSetting)} / 7
+								Setting {formatGrinderSetting(grinderSetting, activeDial)} / {activeDial.max}
 							</span>
 							<button
 								type="button"
 								class="btn-icon btn-icon-xs preset-tonal-surface"
-								onclick={() => (grinderSetting = clampGrinderSetting(grinderSetting + 0.5))}
-								disabled={grinderSetting >= GRINDER_MAX}
-								aria-label="Half click coarser"
+								onclick={() =>
+									(grinderSetting = clampGrinderSetting(grinderSetting + activeDial.step, activeDial))}
+								disabled={grinderSetting >= activeDial.max}
+								aria-label="Coarser step"
 							>
 								<Plus class="h-3.5 w-3.5" />
 							</button>
 						</div>
 					</div>
 
-					<div class="grid grid-cols-7 gap-1.5">
+					<div class="grid {dialGridClass} gap-1.5">
 						{#each dialStops as stop (stop)}
 							{@const isExact = grinderSetting === stop}
-							{@const isHalfAbove = grinderSetting === stop + 0.5}
+							{@const isHalfAbove = activeDial.step === 0.5 && grinderSetting === stop + 0.5}
 							<button
 								type="button"
 								class="relative rounded-lg border py-2 text-center text-xs font-bold tabular-nums cursor-pointer transition-all {isExact
@@ -543,9 +799,9 @@
 						{/each}
 					</div>
 					<div class="flex items-center justify-between text-[11px] text-surface-600-400">
-						<span>1 · Finest</span>
-						<span>4 · Middle</span>
-						<span>7 · Coarsest</span>
+						<span>{activeDial.min} · Finest</span>
+						<span>{dialMid} · Middle</span>
+						<span>{activeDial.max} · Coarsest</span>
 					</div>
 				</div>
 
@@ -574,7 +830,7 @@
 				</div>
 
 				<p class="text-[11px] text-surface-600-400 leading-snug">
-					Tip: Only turn your machine’s grinder dial while the grinder is actively running, and pull 3 shots before judging an adjustment. You can dial in shots anytime under <strong>Calibrate → Grinder Dial-In</strong>.
+					Tip: Only turn your machine’s grinder dial while the grinder is actively running, and pull {activeDial.settlingBrews} shots before judging an adjustment. You can dial in shots anytime under <strong>Calibrate → Grinder Dial-In</strong>.
 				</p>
 			</section>
 		{/if}
@@ -596,7 +852,7 @@
 				</button>
 			{/if}
 
-			{#if step < 3}
+			{#if step < 4}
 				<button type="button" class="btn preset-filled-primary-500 text-sm font-bold" onclick={goNext}>
 					<span>Continue</span>
 					<ArrowRight class="h-4 w-4" />

@@ -28,15 +28,30 @@
 
 	const unit = $derived(appStore.state.settings.unit);
 	const displayMode = $derived(appStore.state.settings.displayMode);
+	const milkSystem = $derived(appStore.state.machine.milkSystem);
+	const isDualCarafe = $derived(milkSystem === 'dual-carafe');
+	const isSingleCarafe = $derived(milkSystem === 'single-carafe');
+	const isIntakeTube = $derived(milkSystem === 'intake-tube');
+
+	function canUseLines(carafeId: CarafeId): boolean {
+		if (displayMode !== 'lines' || isIntakeTube) return false;
+		const cfg = appStore.state.carafes[isDualCarafe ? carafeId : 'hot'];
+		return cfg.notchesMl.length > 0;
+	}
 
 	function formatAmount(ml: number, carafeId: CarafeId): string {
-		return displayMode === 'lines'
-			? formatLineAmount(ml, appStore.state.carafes[carafeId])
+		const targetCarafe = appStore.state.carafes[isDualCarafe ? carafeId : 'hot'];
+		return canUseLines(carafeId)
+			? formatLineAmount(ml, targetCarafe)
 			: formatVolume(ml, unit);
 	}
 
+	const visibleDrinks = $derived(
+		appStore.state.drinks.filter((d) => !isSingleCarafe || d.carafe === 'hot' || d.isCustom)
+	);
+
 	const drinks = $derived(
-		appStore.state.drinks.filter((d) => filter === 'all' || d.carafe === filter)
+		visibleDrinks.filter((d) => !isDualCarafe || filter === 'all' || d.carafe === filter)
 	);
 
 	function openAdd() {
@@ -56,7 +71,7 @@
 		<div>
 			<h2 class="text-xl font-bold tracking-tight">Drink Recipes &amp; Milk Matrix</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
-				Edit S / M / L / XL milk usage, froth dial presets, ice notes, or add custom recipes.
+				Edit S / M / L / XL milk usage, froth presets, ice notes, or add custom recipes.
 			</p>
 		</div>
 
@@ -72,61 +87,66 @@
 		</div>
 	</div>
 
-	<!-- Filter -->
-	<SegmentedControl
-		value={filter}
-		onValueChange={(e) => {
-			if (e.value === 'all' || e.value === 'hot' || e.value === 'cool') filter = e.value;
-		}}
-	>
-		<SegmentedControl.Control
-			class="grid grid-cols-3 sm:inline-flex bg-surface-100-900 border border-surface-200-800 p-1 rounded-xl w-full sm:w-auto"
+	<!-- Filter (Dual Carafe only) -->
+	{#if isDualCarafe}
+		<SegmentedControl
+			value={filter}
+			onValueChange={(e) => {
+				if (e.value === 'all' || e.value === 'hot' || e.value === 'cool') filter = e.value;
+			}}
 		>
-			<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-lg" />
-			<SegmentedControl.Item value="all" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
-				<SegmentedControl.ItemText>All ({appStore.state.drinks.length})</SegmentedControl.ItemText>
-				<SegmentedControl.ItemHiddenInput />
-			</SegmentedControl.Item>
-			<SegmentedControl.Item value="hot" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
-				<SegmentedControl.ItemText>Hot Carafe</SegmentedControl.ItemText>
-				<SegmentedControl.ItemHiddenInput />
-			</SegmentedControl.Item>
-			<SegmentedControl.Item value="cool" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
-				<SegmentedControl.ItemText>Cool Carafe</SegmentedControl.ItemText>
-				<SegmentedControl.ItemHiddenInput />
-			</SegmentedControl.Item>
-		</SegmentedControl.Control>
-	</SegmentedControl>
+			<SegmentedControl.Control
+				class="grid grid-cols-3 sm:inline-flex bg-surface-100-900 border border-surface-200-800 p-1 rounded-xl w-full sm:w-auto"
+			>
+				<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-lg" />
+				<SegmentedControl.Item value="all" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
+					<SegmentedControl.ItemText>All ({visibleDrinks.length})</SegmentedControl.ItemText>
+					<SegmentedControl.ItemHiddenInput />
+				</SegmentedControl.Item>
+				<SegmentedControl.Item value="hot" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
+					<SegmentedControl.ItemText>Hot Carafe</SegmentedControl.ItemText>
+					<SegmentedControl.ItemHiddenInput />
+				</SegmentedControl.Item>
+				<SegmentedControl.Item value="cool" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
+					<SegmentedControl.ItemText>Cool Carafe</SegmentedControl.ItemText>
+					<SegmentedControl.ItemHiddenInput />
+				</SegmentedControl.Item>
+			</SegmentedControl.Control>
+		</SegmentedControl>
+	{/if}
 
 	<!-- Recipe Cards -->
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 		{#each drinks as drink (drink.id)}
 			{@const isHot = drink.carafe === 'hot'}
+			{@const useLinesForDrink = canUseLines(drink.carafe)}
 			<article class="card border border-surface-200-800 bg-surface-100-900/75 p-4 space-y-3.5">
 				<div class="flex items-start justify-between gap-3">
 					<div class="space-y-1">
 						<div class="flex items-center gap-2 flex-wrap">
 							<h3 class="font-bold text-base">{drink.name}</h3>
-							<span
-								class="badge text-[10px] font-semibold gap-1 {isHot
-									? 'preset-tonal-primary'
-									: 'preset-tonal-secondary'}"
-							>
-								{#if isHot}
-									<Flame class="h-3 w-3" />
-									Hot Carafe
-								{:else}
-									<Snowflake class="h-3 w-3" />
-									Cool Carafe
-								{/if}
-							</span>
+							{#if isDualCarafe}
+								<span
+									class="badge text-[10px] font-semibold gap-1 {isHot
+										? 'preset-tonal-primary'
+										: 'preset-tonal-secondary'}"
+								>
+									{#if isHot}
+										<Flame class="h-3 w-3" />
+										Hot Carafe
+									{:else}
+										<Snowflake class="h-3 w-3" />
+										Cool Carafe
+									{/if}
+								</span>
+							{/if}
 							{#if drink.isCustom}
 								<span class="badge preset-tonal-tertiary text-[10px]">Custom</span>
 							{/if}
 						</div>
 
 						<div class="flex items-center gap-2.5 flex-wrap text-xs text-surface-600-400">
-							<span>Dial: <strong>{FROTH_LABELS[drink.frothLevel]}</strong></span>
+							<span>Froth: <strong>{FROTH_LABELS[drink.frothLevel]}</strong></span>
 							<span class="inline-flex items-center gap-0.5" title="Aroma intensity">
 								<Coffee class="h-3 w-3 text-primary-500" />
 								{drink.aromaLevel}/5
@@ -196,7 +216,7 @@
 							<p class="text-xs sm:text-sm font-bold tabular-nums mt-0.5">
 								{formatAmount(entry.ml, drink.carafe)}
 							</p>
-							{#if displayMode === 'lines'}
+							{#if useLinesForDrink}
 								<p class="text-[10px] text-surface-500 tabular-nums">
 									~{formatVolume(entry.ml, unit)}
 								</p>

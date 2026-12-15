@@ -310,19 +310,32 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Carafe Storage, CLEAN Cycle &amp; Dishwasher Rules</span>
+					<span>
+						{appStore.state.machine.milkSystem === 'intake-tube'
+							? 'Intake Tube Hygiene, Milk Storage & Rinse Rules'
+							: 'Carafe Storage, CLEAN Cycle & Dishwasher Rules'}
+					</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
 				</Accordion.ItemTrigger>
 				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-1.5 leading-relaxed">
-					<ul class="list-disc pl-5 space-y-1">
-						<li><strong>30-Minute Rule:</strong> Never leave either carafe out of the refrigerator for more than 30 minutes. If exceeded, disassemble and thorough-clean before reuse.</li>
-						<li><strong>Fridge Limits:</strong> Max <strong>2 days</strong> for Hot Carafe; max <strong>1 day</strong> for Cool Carafe.</li>
-						<li><strong>After Every Session:</strong> Run the built-in <strong>CLEAN</strong> cycle on the machine before returning the carafe to the fridge.</li>
-						<li><strong>Dishwasher (50°C Eco Standard):</strong> Place the lid <strong>upright in the top rack</strong> and small detachable parts in the cutlery basket. Or hand-soak 30 min in 40–50°C warm soapy water.</li>
-						<li><strong>Never Dishwasher:</strong> Brewing unit (rinse under running water only, no soap) and main drip tray / grounds container (only the metal grille is dishwasher-safe).</li>
-					</ul>
+					{#if appStore.state.machine.milkSystem === 'intake-tube'}
+						<ul class="list-disc pl-5 space-y-1">
+							<li><strong>After Every Session:</strong> Run your machine’s milk-system rinse / steam flush immediately so warm milk does not dry inside the hose or frother nozzle.</li>
+							<li><strong>Daily Soak:</strong> Flush the silicone intake hose with warm water and milk-system cleaner daily to prevent residue buildup.</li>
+							<li><strong>Fridge Rule:</strong> Return the milk jug or carton straight to the fridge after pouring (never leave milk out &gt;30 minutes).</li>
+							<li><strong>Never Dishwasher:</strong> Brewing unit (rinse under running water only, no soap) unless your machine manual explicitly states otherwise.</li>
+						</ul>
+					{:else}
+						<ul class="list-disc pl-5 space-y-1">
+							<li><strong>30-Minute Rule:</strong> Never leave a milk carafe out of the refrigerator for more than 30 minutes. If exceeded, disassemble and thorough-clean before reuse.</li>
+							<li><strong>Fridge Limits:</strong> Max <strong>2 days</strong> for Hot Carafe; max <strong>1 day</strong> for Cool Carafe.</li>
+							<li><strong>After Every Session:</strong> Run the built-in <strong>CLEAN</strong> cycle on the machine before returning the carafe to the fridge.</li>
+							<li><strong>Dishwasher (50°C Eco Standard):</strong> Place the lid <strong>upright in the top rack</strong> and small detachable parts in the cutlery basket. Or hand-soak 30 min in 40–50°C warm soapy water.</li>
+							<li><strong>Never Dishwasher:</strong> Brewing unit (rinse under running water only, no soap) and main drip tray / grounds container (only the metal grille is dishwasher-safe).</li>
+						</ul>
+					{/if}
 				</Accordion.ItemContent>
 			</Accordion.Item>
 
@@ -331,17 +344,36 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Grinder (1–7), Profiles &amp; Custom Volumes</span>
+					<span>
+						Grinder ({appStore.state.machine.grinderDial.min}–{appStore.state.machine.grinderDial.max}), Profiles &amp; Custom Volumes
+					</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
 				</Accordion.ItemTrigger>
 				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-1.5 leading-relaxed">
 					<ul class="list-disc pl-5 space-y-1">
-						<li><strong>Grinder Dial (1 = finest, 7 = coarsest):</strong> ONLY turn the dial while the grinder is actively running. Move <strong>1 click at a time</strong> and brew <strong>3 coffees</strong> to evaluate before adjusting again.</li>
+						<li>
+							<strong>Grinder Dial ({appStore.state.machine.grinderDial.min} = finest, {appStore.state.machine.grinderDial.max} = coarsest):</strong>
+							ONLY turn the dial while the grinder is actively running. Move <strong>1 step at a time</strong> and brew
+							<strong>{appStore.state.machine.grinderDial.settlingBrews} coffees</strong> to evaluate before adjusting again.
+						</li>
 						<li><strong>Multiple Profiles:</strong> Mirror your machine’s user profiles in BaristaBar Settings if multiple people share the machine.</li>
 						<li><strong>Custom Brew Volumes:</strong> Note that saved custom volume presets typically apply to hot milk and black coffee drinks.</li>
-						<li><strong>Capacities:</strong> Water tank <strong>1.9 L</strong> · Bean hopper <strong>250 g</strong> · Pre-ground funnel: 1 level scoop max (never add when machine is off).</li>
+						{#if appStore.state.machine.waterTankLiters || appStore.state.machine.beanHopperGrams}
+							<li>
+								<strong>Active Machine Specs ({appStore.state.machine.name}):</strong>
+								{#if appStore.state.machine.waterTankLiters}
+									Water tank <strong>{appStore.state.machine.waterTankLiters} L</strong>
+								{/if}
+								{#if appStore.state.machine.waterTankLiters && appStore.state.machine.beanHopperGrams}
+									·
+								{/if}
+								{#if appStore.state.machine.beanHopperGrams}
+									Bean hopper <strong>{appStore.state.machine.beanHopperGrams} g</strong>
+								{/if}
+							</li>
+						{/if}
 					</ul>
 				</Accordion.ItemContent>
 			</Accordion.Item>

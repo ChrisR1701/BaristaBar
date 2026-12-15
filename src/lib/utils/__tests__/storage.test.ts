@@ -61,11 +61,14 @@ describe('storage serialization & backup validation', () => {
 		legacyObj.carafes.hot.emptyWeightGrams = 225;
 		legacyObj.carafes.cool.emptyWeightGrams = 220;
 		delete legacyObj.grinder;
+		delete legacyObj.machine;
 		delete legacyObj.onboardingCompleted;
 		delete legacyObj.settings.displayMode;
 
 		const parsed = parseAndValidateImportJson(JSON.stringify(legacyObj));
 		expect(parsed.ok).toBe(true);
+		expect(parsed.state?.machine.presetId).toBe('delonghi-magnifica-duo');
+		expect(parsed.state?.machine.milkSystem).toBe('dual-carafe');
 		expect(parsed.state?.carafes.hot.maxMl).toBe(345);
 		expect(parsed.state?.carafes.hot.notchesMl).toEqual([58, 115, 173, 230, 288]);
 		expect('emptyWeightGrams' in (parsed.state?.carafes.hot ?? {})).toBe(false);
@@ -73,5 +76,39 @@ describe('storage serialization & backup validation', () => {
 		expect(parsed.state?.grinder.activeBeanId).toBe(parsed.state?.grinder.beans[0].id);
 		expect(parsed.state?.onboardingCompleted).toBe(true);
 		expect(parsed.state?.settings.displayMode).toBe('lines');
+	});
+
+	it('preserves non-DeLonghi machine profiles, 1–12 grinder settings, and custom carafe capacities across round-trips', () => {
+		const state = createDefaultState('2026-12-15T00:00:00Z');
+		state.machine = {
+			id: 'machine-philips-lattego',
+			presetId: 'philips-lattego',
+			brand: 'Philips',
+			name: 'LatteGo (2200–5500)',
+			milkSystem: 'single-carafe',
+			directFromCarton: false,
+			grinderDial: { min: 1, max: 12, step: 1, settlingBrews: 3 },
+			notes: '12-step ceramic burr'
+		};
+		state.carafes.hot = {
+			id: 'hot',
+			name: 'LatteGo Carafe',
+			lidLabel: '2-Part Carafe',
+			maxMl: 260,
+			minMl: 40,
+			bufferMl: 10,
+			notchesMl: []
+		};
+		state.grinder.beans[0].grinderSetting = 10;
+		state.settings.displayMode = 'ml';
+
+		const parsed = parseAndValidateImportJson(exportStateJson(state));
+		expect(parsed.ok).toBe(true);
+		expect(parsed.state?.machine.brand).toBe('Philips');
+		expect(parsed.state?.machine.milkSystem).toBe('single-carafe');
+		expect(parsed.state?.machine.grinderDial.max).toBe(12);
+		expect(parsed.state?.grinder.beans[0].grinderSetting).toBe(10);
+		expect(parsed.state?.carafes.hot.maxMl).toBe(260);
+		expect(parsed.state?.settings.displayMode).toBe('ml');
 	});
 });

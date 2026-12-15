@@ -31,6 +31,11 @@
 
 	const unit = $derived(appStore.state.settings.unit);
 	const displayMode = $derived(appStore.state.settings.displayMode);
+	const machine = $derived(appStore.state.machine);
+	const dial = $derived(machine.grinderDial);
+	const isDualCarafe = $derived(machine.milkSystem === 'dual-carafe');
+	const isSingleCarafe = $derived(machine.milkSystem === 'single-carafe');
+	const isIntakeTube = $derived(machine.milkSystem === 'intake-tube');
 
 	let selectedDrinkId = $state(appStore.state.drinks[0]?.id ?? 'cappuccino');
 	let selectedSize = $state<DrinkSize>('M');
@@ -73,22 +78,37 @@
 		}
 	});
 
+	const visibleDrinks = $derived(
+		appStore.state.drinks.filter((d) => !isSingleCarafe || d.carafe === 'hot' || d.isCustom)
+	);
+
 	const selectedDrink = $derived(
-		appStore.state.drinks.find((d) => d.id === selectedDrinkId) ?? appStore.state.drinks[0]
+		visibleDrinks.find((d) => d.id === selectedDrinkId) ?? visibleDrinks[0] ?? appStore.state.drinks[0]
 	);
 
 	const currentEntry = $derived(selectedDrink?.sizes[selectedSize]);
 	const carafe = $derived(
-		selectedDrink ? appStore.state.carafes[selectedDrink.carafe] : appStore.state.carafes.hot
+		selectedDrink
+			? appStore.state.carafes[isDualCarafe ? selectedDrink.carafe : 'hot']
+			: appStore.state.carafes.hot
 	);
 
-	const maxLineNumber = $derived(getSortedNotches(carafe).length + 1);
+	const sortedNotches = $derived(getSortedNotches(carafe));
+	const hasNotches = $derived(!isIntakeTube && sortedNotches.length > 0);
+	const useLines = $derived(displayMode === 'lines' && hasNotches);
+	const maxLineNumber = $derived(sortedNotches.length + 1);
+
+	$effect(() => {
+		if (!hasNotches && method === 'lines') {
+			method = 'volume';
+		}
+	});
 
 	const calculation = $derived.by(() => {
-		if (method === 'lines') {
+		if (method === 'lines' && hasNotches) {
 			return computeLineCalibration(Number(startLine), Number(endLine), carafe);
 		}
-		if (method === 'volume') {
+		if (method === 'volume' || method === 'lines') {
 			const pouredMl = fromDisplayVolume(Number(pouredDisplay), unit);
 			const leftoverMl = fromDisplayVolume(Number(leftoverDisplay), unit);
 			return computeVolumeCalibration(pouredMl, leftoverMl);
@@ -131,7 +151,7 @@
 				{#if appStore.calibrateSubTab === 'milk'}
 					Measure one brew on your espresso machine and let BaristaBar dial in exact milk usage automatically.
 				{:else}
-					Time and diagnose espresso shots to find the ideal 1–7 burr setting for each bag of beans.
+					Time and diagnose espresso shots to find the ideal {dial.min}–{dial.max} burr setting for each bag of beans.
 				{/if}
 			</p>
 		</div>
@@ -184,9 +204,9 @@
 						class="select bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
 						bind:value={selectedDrinkId}
 					>
-						{#each appStore.state.drinks as d (d.id)}
+						{#each visibleDrinks as d (d.id)}
 							<option value={d.id}>
-								{d.name} ({d.carafe === 'hot' ? 'Hot' : 'Cool'})
+								{d.name}{isDualCarafe ? ` (${d.carafe === 'hot' ? 'Hot' : 'Cool'})` : ''}
 							</option>
 						{/each}
 					</select>
@@ -222,7 +242,7 @@
 					class="rounded-xl bg-surface-200-800/50 border border-surface-300-700/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
 				>
 					<div class="flex items-center gap-2">
-						{#if selectedDrink.carafe === 'hot'}
+						{#if !isDualCarafe || selectedDrink.carafe === 'hot'}
 							<Flame class="h-4 w-4 text-primary-500" />
 						{:else}
 							<Snowflake class="h-4 w-4 text-secondary-500" />
@@ -233,11 +253,11 @@
 					</div>
 					<div class="flex items-center gap-2">
 						<span class="font-bold text-sm tabular-nums">
-							{displayMode === 'lines'
+							{useLines
 								? formatLineAmount(currentEntry.ml, carafe)
 								: formatVolume(currentEntry.ml, unit)}
 						</span>
-						{#if displayMode === 'lines'}
+						{#if useLines}
 							<span class="text-xs text-surface-500 tabular-nums">
 								(~{formatVolume(currentEntry.ml, unit)})
 							</span>
@@ -270,10 +290,12 @@
 				>
 					<SegmentedControl.Control class="bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg">
 						<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
-						<SegmentedControl.Item value="lines" class="px-2.5 py-1 text-xs font-semibold cursor-pointer">
-							<SegmentedControl.ItemText>Carafe Lines</SegmentedControl.ItemText>
-							<SegmentedControl.ItemHiddenInput />
-						</SegmentedControl.Item>
+						{#if hasNotches}
+							<SegmentedControl.Item value="lines" class="px-2.5 py-1 text-xs font-semibold cursor-pointer">
+								<SegmentedControl.ItemText>Carafe Lines</SegmentedControl.ItemText>
+								<SegmentedControl.ItemHiddenInput />
+							</SegmentedControl.Item>
+						{/if}
 						<SegmentedControl.Item value="volume" class="px-2.5 py-1 text-xs font-semibold cursor-pointer">
 							<SegmentedControl.ItemText>Volume ({formatShortUnit(unit)})</SegmentedControl.ItemText>
 							<SegmentedControl.ItemHiddenInput />
@@ -286,7 +308,7 @@
 				</SegmentedControl>
 			</div>
 
-			{#if method === 'lines'}
+			{#if method === 'lines' && hasNotches}
 				<p class="text-xs text-surface-600-400">
 					No measuring cup needed! Fill your {carafe.name} to a numbered line (1–{maxLineNumber - 1}, or {maxLineNumber} for MAX), brew the drink, and enter the nearest ½ line it dropped to.
 				</p>
@@ -319,9 +341,9 @@
 						/>
 					</label>
 				</div>
-			{:else if method === 'volume'}
+			{:else if method === 'volume' || method === 'lines'}
 				<p class="text-xs text-surface-600-400">
-					Pour a known amount into the carafe, brew the drink, then measure what’s left in the carafe.
+					Pour a known amount into your {isIntakeTube ? 'milk jug' : 'carafe'}, brew the drink, then measure what’s left.
 				</p>
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
 					<label class="label space-y-1">
@@ -352,7 +374,7 @@
 				</div>
 			{:else}
 				<p class="text-xs text-surface-600-400">
-					Weigh the filled {carafe.name} before and after brewing — subtracting cancels out the carafe weight automatically.
+					Weigh the milk {isIntakeTube ? 'jug or carton' : carafe.name} before and after brewing — subtracting cancels out the container weight automatically.
 				</p>
 				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 					<label class="label space-y-1">
@@ -419,17 +441,19 @@
 								Measured Used
 							</p>
 							<p class="text-3xl font-extrabold tabular-nums text-primary-600-400">
-								{displayMode === 'lines'
+								{useLines
 									? formatLineAmount(calculation.measuredMl, carafe)
 									: formatVolume(calculation.measuredMl, unit)}
 							</p>
-							<p class="text-xs font-semibold text-surface-600-400 tabular-nums">
-								{#if displayMode === 'lines'}
-									≈ {formatVolume(calculation.measuredMl, unit)} on {carafe.name}
-								{:else}
-									≈ {formatCarafeLineLabel(calculation.measuredMl, carafe)} on {carafe.name}
-								{/if}
-							</p>
+							{#if hasNotches}
+								<p class="text-xs font-semibold text-surface-600-400 tabular-nums">
+									{#if useLines}
+										≈ {formatVolume(calculation.measuredMl, unit)} on {carafe.name}
+									{:else}
+										≈ {formatCarafeLineLabel(calculation.measuredMl, carafe)} on {carafe.name}
+									{/if}
+								</p>
+							{/if}
 						</div>
 
 						<div class="text-right">
@@ -450,13 +474,13 @@
 						<span class="text-surface-600-400">Saved result:</span>
 						<span class="flex items-center gap-1.5 font-bold">
 							<span>
-								{displayMode === 'lines'
+								{useLines
 									? formatLineAmount(currentEntry.ml, carafe)
 									: formatVolume(currentEntry.ml, unit)}
 							</span>
 							<ArrowRight class="h-3.5 w-3.5 text-primary-500" />
 							<span class="text-success-600-400">
-								{displayMode === 'lines'
+								{useLines
 									? formatLineAmount(previewMerged.ml, carafe)
 									: formatVolume(previewMerged.ml, unit)}
 							</span>

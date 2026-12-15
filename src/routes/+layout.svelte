@@ -79,7 +79,9 @@
 				<div class="min-w-0">
 					<span class="block font-bold text-base sm:text-lg tracking-tight truncate">BaristaBar</span>
 					<p class="text-xs text-surface-600-400 truncate hidden sm:block">
-						Hot &amp; Cool Carafe Assistant
+						{appStore.state.machine.brand === 'Custom' || appStore.state.machine.brand === 'Universal'
+							? appStore.state.machine.name
+							: `${appStore.state.machine.brand} ${appStore.state.machine.name}`}
 					</p>
 				</div>
 			</AppBar.Lead>
