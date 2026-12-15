@@ -792,7 +792,7 @@
 								<div
 									class="rounded-lg bg-surface-200-800/45 border border-surface-200-800/70 p-0.5 flex items-center justify-center shrink-0"
 								>
-									<DrinkVisual {drink} size={displaySize} showSizeTags={false} class="w-11 h-11 sm:w-12 sm:h-12" />
+									<DrinkVisual {drink} size={displaySize} class="w-11 h-11 sm:w-12 sm:h-12" />
 								</div>
 								<div class="min-w-0">
 									<div class="flex items-center gap-1.5 flex-wrap">

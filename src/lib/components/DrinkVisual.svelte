@@ -11,14 +11,12 @@
 	interface Props {
 		drink: Pick<DrinkRecipe, 'id' | 'name' | 'carafe' | 'frothLevel' | 'iceGrams'>;
 		size: DrinkSize;
-		showSizeTags?: boolean;
 		class?: string;
 	}
 
 	let {
 		drink,
 		size,
-		showSizeTags = true,
 		class: className = 'w-20 h-20'
 	}: Props = $props();
 
@@ -174,13 +172,6 @@
 		return `translate(${ANCHOR_X} ${ANCHOR_Y}) scale(${s}) translate(${-ANCHOR_X} ${-ANCHOR_Y})`;
 	}
 
-	function scaledRimPoint(s: number): { x: number; y: number } {
-		return {
-			x: ANCHOR_X + (geom.rimRightX - ANCHOR_X) * s,
-			y: ANCHOR_Y + (geom.rimY - ANCHOR_Y) * s
-		};
-	}
-
 	const outlineColor = $derived(
 		spec.isIced
 			? isDark
@@ -203,7 +194,7 @@
 </script>
 
 <svg
-	viewBox="0 0 112 104"
+	viewBox="0 0 104 104"
 	class="{className} select-none overflow-visible"
 	role="img"
 	aria-label="{drink.name} — Size {size}"
@@ -254,46 +245,31 @@
 		fill-opacity={isDark ? '0.35' : '0.14'}
 	/>
 
-	<!-- 1. DOTTED OUTLINES FOR ALL SIZES STRICTLY ABOVE THE SELECTED SIZE -->
+	<!-- 1. FAINT DOTTED OUTLINES FOR ALL SIZES STRICTLY ABOVE THE SELECTED SIZE -->
 	{#each outerSizes as outerSz, i (outerSz)}
 		{@const s = DRINK_SIZE_SCALES[outerSz]}
-		{@const pt = scaledRimPoint(s)}
-		{@const opacity = i === outerSizes.length - 1 ? 0.62 : i === outerSizes.length - 2 ? 0.44 : 0.3}
-		<g opacity={opacity}>
-			<g transform={scaleTransform(s)}>
-				{#if geom.handlePath}
-					<path
-						d={geom.handlePath}
-						fill="none"
-						stroke={outlineColor}
-						stroke-width="1.35"
-						stroke-dasharray="2.5 2.5"
-						stroke-linecap="round"
-						vector-effect="non-scaling-stroke"
-					/>
-				{/if}
+		{@const opacity = i === outerSizes.length - 1 ? 0.3 : i === outerSizes.length - 2 ? 0.21 : 0.14}
+		<g opacity={opacity} transform={scaleTransform(s)}>
+			{#if geom.handlePath}
 				<path
-					d={geom.bodyPath}
+					d={geom.handlePath}
 					fill="none"
 					stroke={outlineColor}
-					stroke-width="1.4"
-					stroke-dasharray="3 3"
-					stroke-linejoin="round"
+					stroke-width="1"
+					stroke-dasharray="2.2 2.8"
+					stroke-linecap="round"
 					vector-effect="non-scaling-stroke"
 				/>
-			</g>
-			{#if showSizeTags}
-				<text
-					x={Math.min(108, pt.x + 4)}
-					y={Math.max(10, pt.y + 3)}
-					font-size="7.5"
-					font-weight="700"
-					fill={outlineColor}
-					font-family="system-ui, -apple-system, sans-serif"
-				>
-					{outerSz}
-				</text>
 			{/if}
+			<path
+				d={geom.bodyPath}
+				fill="none"
+				stroke={outlineColor}
+				stroke-width="1.05"
+				stroke-dasharray="2.2 2.8"
+				stroke-linejoin="round"
+				vector-effect="non-scaling-stroke"
+			/>
 		</g>
 	{/each}
 
