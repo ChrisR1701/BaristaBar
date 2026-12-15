@@ -59,10 +59,9 @@
 </script>
 
 <div class="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col bg-surface-50-950 text-surface-950-50">
-	<!-- Top App Bar (extends cleanly behind iPhone Dynamic Island with top safe-area inset) -->
+	<!-- Top App Bar (extends cleanly behind iPhone Dynamic Island & status-bar blur fade) -->
 	<AppBar
-		class="sticky top-0 z-30 px-0 pb-0 pt-[env(safe-area-inset-top)] border-b border-surface-200-800 bg-surface-50-950/90 backdrop-blur-md"
-		style="padding-top: env(safe-area-inset-top, 0px);"
+		class="sticky top-0 z-30 px-0 pb-0 pwa-header-safe border-b border-surface-200-800 bg-surface-50-950/90 backdrop-blur-md"
 	>
 		<AppBar.Toolbar
 			class="mx-auto w-full max-w-7xl px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0"

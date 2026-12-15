@@ -44,3 +44,13 @@ select.select::picker-icon {
 [data-scope="radio-group"][data-part="item-text"][data-state="checked"] {
 	color: var(--color-primary-contrast-500);
 }
+
+/* iOS standalone PWA: clear both Dynamic Island and Apple's top status-bar blur fade */
+.pwa-header-safe {
+	padding-top: env(safe-area-inset-top, 0px);
+}
+@media (display-mode: standalone) {
+	.pwa-header-safe {
+		padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+	}
+}
