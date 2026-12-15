@@ -35,7 +35,7 @@
 		const choice = await installPrompt.userChoice;
 		if (choice.outcome === 'accepted') {
 			installPrompt = null;
-			appStore.notify('App installed', 'CremaLab is now ready on your home screen.', 'success');
+			appStore.notify('App installed', 'Delonghi Assistant is now ready on your home screen.', 'success');
 		}
 	}
 </script>
@@ -53,7 +53,7 @@
 				</div>
 				<div class="min-w-0">
 					<div class="flex items-center gap-2">
-						<span class="font-bold text-base sm:text-lg tracking-tight truncate">CremaLab</span>
+						<span class="font-bold text-base sm:text-lg tracking-tight truncate">Delonghi Assistant</span>
 						<span class="badge preset-tonal-primary text-[11px] font-semibold hidden sm:inline-flex">
 							Magnifica Duo
 						</span>

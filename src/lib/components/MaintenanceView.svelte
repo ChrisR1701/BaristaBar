@@ -339,7 +339,7 @@
 				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-1.5 leading-relaxed">
 					<ul class="list-disc pl-5 space-y-1">
 						<li><strong>Grinder Dial (1 = finest, 7 = coarsest):</strong> ONLY turn the dial while the grinder is actively running. Move <strong>1 click at a time</strong> and brew <strong>3 coffees</strong> to evaluate before adjusting again.</li>
-						<li><strong>3 Built-in Profiles:</strong> Magnifica Duo stores 3 colour-coded profiles (Teal, Coral, Lavender) — mirror them in CremaLab Settings if multiple people share the machine.</li>
+						<li><strong>3 Built-in Profiles:</strong> Magnifica Duo stores 3 colour-coded profiles (Teal, Coral, Lavender) — mirror them in Delonghi Assistant Settings if multiple people share the machine.</li>
 						<li><strong>“My” Beverage Customisation:</strong> Custom volume saving via the <em>My</em> function works on <strong>Hot Drinks only</strong> (not Cold/Iced drinks).</li>
 						<li><strong>Capacities:</strong> Water tank <strong>1.9 L</strong> · Bean hopper <strong>250 g</strong> · Pre-ground funnel: 1 level scoop max (never add when machine is off).</li>
 					</ul>

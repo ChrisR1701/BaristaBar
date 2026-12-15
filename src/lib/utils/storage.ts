@@ -2,7 +2,8 @@ import { createDefaultState } from '$lib/data/defaults';
 import type { AppState, CarafeConfig, DrinkRecipe, DrinkSize } from '$lib/types/domain';
 import { DRINK_SIZES } from '$lib/types/domain';
 
-export const STORAGE_KEY = 'cremalab:state:v1';
+export const STORAGE_KEY = 'delonghi-assistant:state:v1';
+const LEGACY_STORAGE_KEY = 'cremalab:state:v1';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -214,11 +215,15 @@ export function loadAppState(): AppState {
 		return createDefaultState();
 	}
 	try {
-		const raw = window.localStorage.getItem(STORAGE_KEY);
+		const raw =
+			window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
 		if (!raw) return createDefaultState();
 		const parsed = JSON.parse(raw);
 		const validated = validateAppState(parsed);
 		if (validated.ok && validated.state) {
+			if (!window.localStorage.getItem(STORAGE_KEY)) {
+				saveAppState(validated.state);
+			}
 			return validated.state;
 		}
 		return createDefaultState();

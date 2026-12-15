@@ -81,10 +81,14 @@
 		const a = document.createElement('a');
 		const stamp = new Date().toISOString().slice(0, 10);
 		a.href = url;
-		a.download = `cremalab-magnifica-duo-${stamp}.json`;
+		a.download = `delonghi-assistant-magnifica-duo-${stamp}.json`;
 		a.click();
 		URL.revokeObjectURL(url);
-		appStore.notify('Backup exported', `Downloaded cremalab-magnifica-duo-${stamp}.json`, 'success');
+		appStore.notify(
+			'Backup exported',
+			`Downloaded delonghi-assistant-magnifica-duo-${stamp}.json`,
+			'success'
+		);
 	}
 
 	async function handleImport(e: Event) {
@@ -429,7 +433,7 @@
 				<div class="flex items-start justify-between gap-2">
 					<div class="flex items-center gap-2 text-error-500">
 						<AlertTriangle class="h-5 w-5" />
-						<Dialog.Title class="text-lg font-bold">Reset All CremaLab Data?</Dialog.Title>
+						<Dialog.Title class="text-lg font-bold">Reset All Delonghi Assistant Data?</Dialog.Title>
 					</div>
 					<Dialog.CloseTrigger class="btn-icon btn-icon-sm preset-tonal-surface">
 						<X class="h-4 w-4" />

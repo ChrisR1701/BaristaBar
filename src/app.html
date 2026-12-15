@@ -6,15 +6,17 @@
 		<meta name="theme-color" content="#14110f" />
 		<meta
 			name="description"
-			content="CremaLab — Milk carafe calculator, calibration wizard, and care assistant for the De'Longhi Magnifica Duo LatteCrema Hot & Cool system."
+			content="Delonghi Assistant — Milk carafe calculator, calibration wizard, and care assistant for the De'Longhi Magnifica Duo LatteCrema Hot & Cool system."
 		/>
 		<link rel="icon" href="%sveltekit.assets%/icons/icon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/icon.svg" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
-		<title>CremaLab — Magnifica Duo Assistant</title>
+		<title>Delonghi Assistant — Magnifica Duo</title>
 		<script>
 			try {
-				const raw = localStorage.getItem('cremalab:state:v1');
+				const raw =
+					localStorage.getItem('delonghi-assistant:state:v1') ??
+					localStorage.getItem('cremalab:state:v1');
 				if (raw) {
 					const parsed = JSON.parse(raw);
 					const mode = parsed?.settings?.themeMode;

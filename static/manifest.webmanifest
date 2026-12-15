@@ -1,6 +1,6 @@
 {
-	"name": "CremaLab — De'Longhi Magnifica Duo Assistant",
-	"short_name": "CremaLab",
+	"name": "Delonghi Assistant — Magnifica Duo",
+	"short_name": "Delonghi Assistant",
 	"description": "LatteCrema Hot & Cool milk calculator, calibration wizard, and care tracker for the De'Longhi Magnifica Duo.",
 	"start_url": "./",
 	"scope": "./",
