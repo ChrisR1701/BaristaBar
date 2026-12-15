@@ -214,6 +214,8 @@ export interface GrinderDialSpec {
 	max: number;
 	step: 0.5 | 1;
 	settlingBrews: number;
+	/** True for electronically auto-adjusting grinders (e.g., Jura Z10 P.R.G.) */
+	electronic?: boolean;
 }
 
 export interface MachineProfile {

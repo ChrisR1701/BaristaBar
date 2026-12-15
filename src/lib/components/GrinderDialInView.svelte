@@ -279,7 +279,16 @@
 </script>
 
 <div class="space-y-5">
-	<!-- Active Bean & 1–7 Grinder Dial Header Card -->
+	{#if dial.electronic}
+		<div class="rounded-xl border border-primary-500/35 bg-primary-500/10 p-3.5 text-xs flex items-start gap-2.5">
+			<Sparkles class="h-4 w-4 text-primary-500 shrink-0 mt-0.5" />
+			<p class="leading-relaxed text-surface-800-200">
+				<strong>{appStore.state.machine.name} Electronic Auto-Grinder (P.R.G.):</strong> Your machine automatically shifts grind fineness between hot espresso and Cold Brew per recipe. Use this tracker to log shot times and your preferred fineness baseline per bean in the drink menu.
+			</p>
+		</div>
+	{/if}
+
+	<!-- Active Bean & Grinder Dial Header Card -->
 	<section class="card border border-surface-200-800 bg-surface-100-900/75 p-4 sm:p-5 space-y-4">
 		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 			<div class="flex items-start gap-2.5 min-w-0">

@@ -3,6 +3,7 @@
 	import {
 		AlertTriangle,
 		ArrowLeft,
+		BookOpen,
 		Check,
 		ChevronDown,
 		Download,
@@ -29,6 +30,7 @@
 		DEFAULT_MACHINE_PRESET_ID,
 		getBrandForPreset,
 		getBrandMeta,
+		getMachinePreset,
 		getPresetsForBrand,
 		MACHINE_BRANDS,
 		MILK_SYSTEM_LABELS,
@@ -55,11 +57,13 @@
 	let browseBrandId = $state<MachineBrandId>(
 		getBrandForPreset(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
 	);
+	let showMachineGuide = $state(false);
 	let showFineTuneSpecs = $state(appStore.state.machine.presetId === 'custom-machine');
 	let hotNotchesText = $state(appStore.state.carafes.hot.notchesMl.join(', '));
 	let coolNotchesText = $state(appStore.state.carafes.cool.notchesMl.join(', '));
 
 	const machine = $derived(appStore.state.machine);
+	const activePreset = $derived(getMachinePreset(machine.presetId ?? DEFAULT_MACHINE_PRESET_ID));
 	const activeBrandId = $derived<MachineBrandId>(
 		getBrandForPreset(machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
 	);
@@ -226,7 +230,12 @@
 						{MILK_SYSTEM_LABELS[machine.milkSystem].title}
 					</span>
 					<span class="badge preset-tonal-surface text-[11px] font-semibold tabular-nums">
-						Grinder {machine.grinderDial.min}–{machine.grinderDial.max}
+						{machine.grinderDial.electronic
+							? 'Auto P.R.G. Grinder'
+							: `Grinder ${machine.grinderDial.min}–${machine.grinderDial.max}`}
+					</span>
+					<span class="badge preset-tonal-primary text-[11px] font-semibold tabular-nums">
+						{appStore.visibleDrinks.length} drinks
 					</span>
 				</div>
 			</div>
@@ -378,6 +387,73 @@
 				</div>
 			</Tabs.Content>
 		</Tabs>
+
+		<!-- Collapsible Milk System & Drinks Guide -->
+		<div class="pt-2 border-t border-surface-200-800/70 space-y-3">
+			<button
+				type="button"
+				class="w-full flex items-center justify-between gap-2 text-xs font-semibold text-surface-700-300 hover:text-surface-950-50 cursor-pointer py-1"
+				onclick={() => (showMachineGuide = !showMachineGuide)}
+				aria-expanded={showMachineGuide}
+			>
+				<span class="inline-flex items-center gap-2">
+					<BookOpen class="h-3.5 w-3.5 text-primary-500" />
+					<span>Milk System &amp; Supported Drinks Guide</span>
+				</span>
+				<ChevronDown
+					class="h-4 w-4 transition-transform duration-200 {showMachineGuide ? 'rotate-180' : ''}"
+				/>
+			</button>
+
+			{#if showMachineGuide}
+				<div class="space-y-3 pt-0.5">
+					<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+						<div class="rounded-xl bg-surface-50-950/75 border border-surface-200-800 p-3 space-y-1">
+							<span class="text-[10px] font-bold uppercase tracking-wider text-primary-600-400 block">
+								Milk System
+							</span>
+							<p class="text-surface-700-300 leading-snug">{activePreset.milkGuide.mechanism}</p>
+						</div>
+						<div class="rounded-xl bg-surface-50-950/75 border border-surface-200-800 p-3 space-y-1">
+							<span class="text-[10px] font-bold uppercase tracking-wider text-primary-600-400 block">
+								Cleaning &amp; Care
+							</span>
+							<p class="text-surface-700-300 leading-snug">{activePreset.milkGuide.cleaning}</p>
+						</div>
+						<div class="rounded-xl bg-surface-50-950/75 border border-surface-200-800 p-3 space-y-1">
+							<span class="text-[10px] font-bold uppercase tracking-wider text-primary-600-400 block">
+								Grinder &amp; Tip
+							</span>
+							<p class="text-surface-700-300 leading-snug">
+								<strong>{activePreset.grinderNote}.</strong> {activePreset.milkGuide.tip}
+							</p>
+						</div>
+					</div>
+
+					<div class="space-y-1.5">
+						<span class="text-[10px] font-bold uppercase tracking-wider text-surface-600-400 block">
+							Supported Milk Drinks ({appStore.visibleDrinks.length})
+						</span>
+						<div class="flex flex-wrap gap-1.5">
+							{#each appStore.visibleDrinks as drink (drink.id)}
+								<span
+									class="badge text-[10px] font-semibold gap-1 {drink.carafe === 'hot'
+										? 'preset-tonal-primary'
+										: 'preset-tonal-secondary'}"
+								>
+									{#if drink.carafe === 'cool'}
+										<Snowflake class="h-2.5 w-2.5" />
+									{:else}
+										<Flame class="h-2.5 w-2.5" />
+									{/if}
+									{drink.name}
+								</span>
+							{/each}
+						</div>
+					</div>
+				</div>
+			{/if}
+		</div>
 
 		<!-- Collapsible Fine-Tune Machine Specs -->
 		<div class="pt-2 border-t border-surface-200-800/70 space-y-3.5">

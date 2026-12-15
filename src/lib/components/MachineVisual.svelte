@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getMachinePreset } from '$lib/data/machines';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import type { MilkSystemType } from '$lib/types/domain';
 
@@ -13,26 +14,15 @@
 	const uid = $props.id();
 	const isDark = $derived(appStore.state.settings.themeMode === 'dark');
 
-	const effectiveMilkSystem = $derived.by<MilkSystemType>(() => {
-		if (milkSystem) return milkSystem;
-		if (
-			presetId === 'delonghi-magnifica-duo' ||
-			presetId === 'delonghi-eletta-explore' ||
-			presetId === 'delonghi-rivelia'
-		) {
-			return 'dual-carafe';
-		}
-		if (presetId === 'delonghi-magnifica-single' || presetId === 'philips-lattego') {
-			return 'single-carafe';
-		}
-		return 'intake-tube';
-	});
+	const effectiveMilkSystem = $derived<MilkSystemType>(
+		milkSystem ?? getMachinePreset(presetId).milkSystem
+	);
 
-	const isRivelia = $derived(presetId === 'delonghi-rivelia');
+	const isRivelia = $derived(presetId.startsWith('delonghi-rivelia'));
 	const isEletta = $derived(presetId === 'delonghi-eletta-explore');
-	const isLatteGo = $derived(presetId === 'philips-lattego');
+	const isLatteGo = $derived(presetId.startsWith('philips-lattego'));
 	const isJura = $derived(presetId.startsWith('jura-'));
-	const isSiemens = $derived(presetId === 'siemens-eq-series');
+	const isSiemens = $derived(presetId.startsWith('siemens-'));
 	const isCustom = $derived(presetId === 'custom-machine');
 </script>
 

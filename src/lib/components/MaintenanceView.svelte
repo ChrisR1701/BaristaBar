@@ -14,6 +14,7 @@
 		Wrench,
 		X
 	} from 'lucide-svelte';
+	import { getMachinePreset } from '$lib/data/machines';
 	import { BLACK_COFFEE_SPECS, MILK_COMPATIBILITY_TABLE } from '$lib/data/manualReference';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import type { MaintenanceCategory, MaintenanceTask } from '$lib/types/domain';
@@ -27,6 +28,8 @@
 	let intervalDays = $state(14);
 	let intervalBrews = $state(0);
 	let taskNotes = $state('');
+
+	const activePreset = $derived(getMachinePreset(appStore.state.machine.presetId));
 
 	const evaluatedTasks = $derived(
 		appStore.state.maintenanceTasks.map((task) => ({
@@ -319,7 +322,12 @@
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
 				</Accordion.ItemTrigger>
-				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-1.5 leading-relaxed">
+				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-2 leading-relaxed">
+					<div class="rounded-lg border border-primary-500/25 bg-primary-500/5 p-2.5 space-y-1">
+						<p><strong>{activePreset.name} Milk System:</strong> {activePreset.milkGuide.mechanism}</p>
+						<p><strong>Recommended Clean:</strong> {activePreset.milkGuide.cleaning}</p>
+						<p><strong>Tip:</strong> {activePreset.milkGuide.tip}</p>
+					</div>
 					{#if appStore.state.machine.milkSystem === 'intake-tube'}
 						<ul class="list-disc pl-5 space-y-1">
 							<li><strong>After Every Session:</strong> Run your machine’s milk-system rinse / steam flush immediately so warm milk does not dry inside the hose or frother nozzle.</li>
@@ -345,7 +353,9 @@
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
 					<span>
-						Grinder ({appStore.state.machine.grinderDial.min}–{appStore.state.machine.grinderDial.max}), Profiles &amp; Custom Volumes
+						{appStore.state.machine.grinderDial.electronic
+							? 'Electronic P.R.G. Grinder, Profiles & Custom Volumes'
+							: `Grinder (${appStore.state.machine.grinderDial.min}–${appStore.state.machine.grinderDial.max}), Profiles & Custom Volumes`}
 					</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
@@ -354,10 +364,15 @@
 				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-1.5 leading-relaxed">
 					<ul class="list-disc pl-5 space-y-1">
 						<li>
-							<strong>Grinder Dial ({appStore.state.machine.grinderDial.min} = finest, {appStore.state.machine.grinderDial.max} = coarsest):</strong>
-							ONLY turn the dial while the grinder is actively running. Move <strong>1 step at a time</strong> and brew
-							<strong>{appStore.state.machine.grinderDial.settlingBrews} coffees</strong> to evaluate before adjusting again.
+							{#if appStore.state.machine.grinderDial.electronic}
+								<strong>Electronic P.R.G. Auto-Grinder:</strong> Automatically shifts grind fineness per drink (finer for hot espresso, coarser for Cold Brew) — adjust fineness directly in your machine’s recipe menu.
+							{:else}
+								<strong>Grinder Dial ({appStore.state.machine.grinderDial.min} = finest, {appStore.state.machine.grinderDial.max} = coarsest):</strong>
+								ONLY turn the dial while the grinder is actively running. Move <strong>1 step at a time</strong> and brew
+								<strong>{appStore.state.machine.grinderDial.settlingBrews} coffees</strong> to evaluate before adjusting again.
+							{/if}
 						</li>
+						<li><strong>Grinder Spec:</strong> {activePreset.grinderNote}.</li>
 						<li><strong>Multiple Profiles:</strong> Mirror your machine’s user profiles in BaristaBar Settings if multiple people share the machine.</li>
 						<li><strong>Custom Brew Volumes:</strong> Note that saved custom volume presets typically apply to hot milk and black coffee drinks.</li>
 						{#if appStore.state.machine.waterTankLiters || appStore.state.machine.beanHopperGrams}

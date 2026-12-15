@@ -8,6 +8,7 @@
 		Cpu,
 		Flame,
 		Gauge,
+		Milk,
 		Minus,
 		Moon,
 		Plus,
@@ -30,6 +31,7 @@
 		getBrandMeta,
 		getMachinePreset,
 		getPresetsForBrand,
+		isDrinkSupportedByPreset,
 		MACHINE_BRANDS,
 		MILK_SYSTEM_LABELS,
 		type MachineBrandId
@@ -155,8 +157,8 @@
 	);
 
 	const visibleSetupDrinks = $derived(
-		appStore.state.drinks.filter(
-			(d) => activeMilkSystem !== 'single-carafe' || d.carafe === 'hot' || d.isCustom
+		appStore.state.drinks.filter((d) =>
+			isDrinkSupportedByPreset(d, selectedPresetId, customMilkSystem)
 		)
 	);
 
@@ -534,6 +536,51 @@
 							</div>
 						</button>
 					{/each}
+				</div>
+
+				<!-- Compact Selected Machine Guide (Milk System & Drinks) -->
+				<div class="card border border-primary-500/30 bg-surface-100-900/75 p-4 space-y-3">
+					<div class="flex items-center justify-between gap-2 flex-wrap">
+						<span class="text-xs font-bold inline-flex items-center gap-1.5">
+							<Milk class="h-3.5 w-3.5 text-primary-500" />
+							<span>{activePreset.name} · Milk System &amp; Drinks</span>
+						</span>
+						<span class="badge preset-tonal-primary text-[10px] font-bold">
+							{visibleSetupDrinks.length} milk drinks
+						</span>
+					</div>
+
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-surface-700-300">
+						<div class="rounded-lg bg-surface-50-950/70 border border-surface-200-800/70 p-2.5 space-y-0.5">
+							<span class="text-[10px] font-bold uppercase tracking-wider text-primary-600-400 block">
+								How It Works
+							</span>
+							<p class="leading-snug">{activePreset.milkGuide.mechanism}</p>
+						</div>
+						<div class="rounded-lg bg-surface-50-950/70 border border-surface-200-800/70 p-2.5 space-y-0.5">
+							<span class="text-[10px] font-bold uppercase tracking-wider text-primary-600-400 block">
+								Cleaning &amp; Tip
+							</span>
+							<p class="leading-snug">{activePreset.milkGuide.cleaning}</p>
+						</div>
+					</div>
+
+					<div class="flex flex-wrap gap-1.5 pt-0.5">
+						{#each visibleSetupDrinks as drink (drink.id)}
+							<span
+								class="badge text-[10px] font-semibold gap-1 {drink.carafe === 'hot'
+									? 'preset-tonal-primary'
+									: 'preset-tonal-secondary'}"
+							>
+								{#if drink.carafe === 'cool'}
+									<Snowflake class="h-2.5 w-2.5" />
+								{:else}
+									<Flame class="h-2.5 w-2.5" />
+								{/if}
+								{drink.name}
+							</span>
+						{/each}
+					</div>
 				</div>
 			{:else}
 				<!-- Live Visual Custom Machine Configurator -->
@@ -1015,7 +1062,11 @@
 				</div>
 
 				<p class="text-[11px] text-surface-600-400 leading-snug">
-					Tip: Only turn your machine’s grinder dial while the grinder is actively running, and pull {activeDial.settlingBrews} shots before judging an adjustment. You can dial in shots anytime under <strong>Calibrate → Grinder Dial-In</strong>.
+					{#if activeDial.electronic}
+						<strong>Electronic Auto-Grinder (P.R.G.):</strong> Your machine automatically shifts grind fineness per hot or Cold Brew drink in its menu — use this scale to track your preferred baseline per bean.
+					{:else}
+						Tip: Only turn your machine’s grinder dial while the grinder is actively running, and pull {activeDial.settlingBrews} shots before judging an adjustment. You can dial in shots anytime under <strong>Calibrate → Grinder Dial-In</strong>.
+					{/if}
 				</p>
 			</section>
 		</Steps.Content>

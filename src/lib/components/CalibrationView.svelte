@@ -78,9 +78,7 @@
 		}
 	});
 
-	const visibleDrinks = $derived(
-		appStore.state.drinks.filter((d) => !isSingleCarafe || d.carafe === 'hot' || d.isCustom)
-	);
+	const visibleDrinks = $derived(appStore.visibleDrinks);
 
 	const selectedDrink = $derived(
 		visibleDrinks.find((d) => d.id === selectedDrinkId) ?? visibleDrinks[0] ?? appStore.state.drinks[0]

@@ -60,14 +60,13 @@
 		selectedSizes = { ...selectedSizes, [drinkId]: size };
 	}
 
-	const visibleDrinks = $derived.by(() =>
-		appStore.state.drinks.filter((d) => !isSingleCarafe || d.carafe === 'hot' || d.isCustom)
-	);
+	const visibleDrinks = $derived(appStore.visibleDrinks);
+	const hasColdDrinks = $derived(visibleDrinks.some((d) => d.carafe === 'cool'));
 
 	const filteredDrinks = $derived.by(() => {
 		const q = searchQuery.trim().toLowerCase();
 		return visibleDrinks.filter((d) => {
-			if (isDualCarafe && carafeFilter !== 'all' && d.carafe !== carafeFilter) return false;
+			if (hasColdDrinks && carafeFilter !== 'all' && d.carafe !== carafeFilter) return false;
 			if (q && !d.name.toLowerCase().includes(q) && !d.notes.toLowerCase().includes(q)) {
 				return false;
 			}
@@ -110,7 +109,7 @@
 					{#each resolvedFavorites as fav (`${fav.drinkId}-${fav.size}`)}
 						<button
 							type="button"
-							class="btn btn-sm border transition-all {!isDualCarafe || fav.drink.carafe === 'hot'
+							class="btn btn-sm border transition-all {fav.drink.carafe === 'hot'
 								? 'preset-tonal-primary border-primary-500/30'
 								: 'preset-tonal-secondary border-secondary-500/30'}"
 							onclick={() => appStore.addToQueue(fav.drinkId, fav.size)}
@@ -129,7 +128,7 @@
 
 		<!-- Filter & Search Toolbar -->
 		<div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-			{#if isDualCarafe}
+			{#if hasColdDrinks}
 				<SegmentedControl
 					value={carafeFilter}
 					onValueChange={(e) => {
@@ -137,7 +136,7 @@
 							carafeFilter = e.value;
 						}
 					}}
-					aria-label="Filter drinks by carafe"
+					aria-label="Filter drinks by hot or cold"
 				>
 					<SegmentedControl.Control
 						class="grid grid-cols-3 sm:inline-flex bg-surface-100-900 border border-surface-200-800 p-1 rounded-xl w-full sm:w-auto"
@@ -148,11 +147,11 @@
 							<SegmentedControl.ItemHiddenInput />
 						</SegmentedControl.Item>
 						<SegmentedControl.Item value="hot" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
-							<SegmentedControl.ItemText>Hot<span class="hidden sm:inline"> (Black Lid)</span></SegmentedControl.ItemText>
+							<SegmentedControl.ItemText>Hot{#if isDualCarafe}<span class="hidden sm:inline"> ({appStore.state.carafes.hot.lidLabel})</span>{/if}</SegmentedControl.ItemText>
 							<SegmentedControl.ItemHiddenInput />
 						</SegmentedControl.Item>
 						<SegmentedControl.Item value="cool" class="px-2 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer text-center">
-							<SegmentedControl.ItemText>Cool<span class="hidden sm:inline"> (White Lid)</span></SegmentedControl.ItemText>
+							<SegmentedControl.ItemText>{isDualCarafe ? 'Cool' : 'Iced'}{#if isDualCarafe}<span class="hidden sm:inline"> ({appStore.state.carafes.cool.lidLabel})</span>{/if}</SegmentedControl.ItemText>
 							<SegmentedControl.ItemHiddenInput />
 						</SegmentedControl.Item>
 					</SegmentedControl.Control>

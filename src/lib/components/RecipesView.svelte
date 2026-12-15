@@ -46,12 +46,11 @@
 			: formatVolume(ml, unit);
 	}
 
-	const visibleDrinks = $derived(
-		appStore.state.drinks.filter((d) => !isSingleCarafe || d.carafe === 'hot' || d.isCustom)
-	);
+	const visibleDrinks = $derived(appStore.visibleDrinks);
+	const hasColdDrinks = $derived(visibleDrinks.some((d) => d.carafe === 'cool'));
 
 	const drinks = $derived(
-		visibleDrinks.filter((d) => !isDualCarafe || filter === 'all' || d.carafe === filter)
+		visibleDrinks.filter((d) => !hasColdDrinks || filter === 'all' || d.carafe === filter)
 	);
 
 	function openAdd() {
@@ -71,7 +70,7 @@
 		<div>
 			<h2 class="text-xl font-bold tracking-tight">Drink Recipes &amp; Milk Matrix</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
-				Edit S / M / L / XL milk usage, froth presets, ice notes, or add custom recipes.
+				Tailored to your <strong>{appStore.state.machine.name}</strong> — edit S / M / L / XL milk usage, froth presets, or add custom recipes.
 			</p>
 		</div>
 
@@ -87,8 +86,8 @@
 		</div>
 	</div>
 
-	<!-- Filter (Dual Carafe only) -->
-	{#if isDualCarafe}
+	<!-- Filter (when machine supports both Hot & Iced milk drinks) -->
+	{#if hasColdDrinks}
 		<SegmentedControl
 			value={filter}
 			onValueChange={(e) => {

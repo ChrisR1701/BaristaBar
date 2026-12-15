@@ -1,4 +1,5 @@
 import { createDefaultState } from '$lib/data/defaults';
+import { resolvePresetId } from '$lib/data/machines';
 import type {
 	AppState,
 	CarafeConfig,
@@ -121,15 +122,18 @@ export function validateAppState(candidate: unknown): {
 				? Math.min(5, Math.max(1, Math.round(rawDial.settlingBrews)))
 				: fallback.machine.grinderDial.settlingBrews;
 
+		const electronic = rawDial && typeof rawDial.electronic === 'boolean' ? rawDial.electronic : undefined;
+		const resolvedPresetId =
+			typeof rawMachine.presetId === 'string' && rawMachine.presetId.trim()
+				? resolvePresetId(rawMachine.presetId.trim())
+				: fallback.machine.presetId;
+
 		return {
 			id:
 				typeof rawMachine.id === 'string' && rawMachine.id.trim()
 					? rawMachine.id.trim()
 					: fallback.machine.id,
-			presetId:
-				typeof rawMachine.presetId === 'string' && rawMachine.presetId.trim()
-					? rawMachine.presetId.trim()
-					: fallback.machine.presetId,
+			presetId: resolvedPresetId,
 			brand:
 				typeof rawMachine.brand === 'string' && rawMachine.brand.trim()
 					? rawMachine.brand.trim()
@@ -143,7 +147,7 @@ export function validateAppState(candidate: unknown): {
 				typeof rawMachine.directFromCarton === 'boolean'
 					? rawMachine.directFromCarton
 					: milkSystem === 'intake-tube',
-			grinderDial: { min, max, step, settlingBrews },
+			grinderDial: electronic !== undefined ? { min, max, step, settlingBrews, electronic } : { min, max, step, settlingBrews },
 			waterTankLiters:
 				typeof rawMachine.waterTankLiters === 'number' && rawMachine.waterTankLiters > 0
 					? rawMachine.waterTankLiters
@@ -203,6 +207,7 @@ export function validateAppState(candidate: unknown): {
 	};
 
 	// Seamlessly upgrade untouched legacy defaults to current carafe & care specs
+	// and merge newly added built-in drinks (Cortado, Espresso Macchiato, Cappuccino Mix, MyLatte)
 	const upgradeDrinksToManual = (drinks: DrinkRecipe[]): DrinkRecipe[] => {
 		const fallbackById = new Map(fallback.drinks.map((d) => [d.id, d]));
 		const upgraded = drinks.map((d) => {
@@ -223,20 +228,15 @@ export function validateAppState(candidate: unknown): {
 			return d;
 		});
 
-		const hasIcedCaffelatte = upgraded.some((d) => d.id === 'iced-caffelatte');
-		const legacyMacchiato = upgraded.find((d) => d.id === 'espresso-macchiato');
-		if (!hasIcedCaffelatte && legacyMacchiato) {
-			const macchiatoUntouched = Object.values(legacyMacchiato.sizes).every((s) => !s.calibrated);
-			const defaultIcedCaffelatte = fallback.drinks.find((d) => d.id === 'iced-caffelatte');
-			const filtered = macchiatoUntouched
-				? upgraded.filter((d) => d.id !== 'espresso-macchiato')
-				: upgraded;
-			if (defaultIcedCaffelatte) {
-				filtered.push(defaultIcedCaffelatte);
+		const existingIds = new Set(upgraded.map((d) => d.id));
+		const merged = [...upgraded];
+		for (const defDrink of fallback.drinks) {
+			if (!existingIds.has(defDrink.id)) {
+				merged.push(defDrink);
+				existingIds.add(defDrink.id);
 			}
-			return filtered;
 		}
-		return upgraded;
+		return merged;
 	};
 
 	const upgradeMaintenanceToManual = (

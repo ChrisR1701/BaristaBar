@@ -3,7 +3,8 @@ import { createDefaultDrinks, createDefaultState } from '$lib/data/defaults';
 import {
 	adaptMaintenanceTasksForMilkSystem,
 	createMachineProfileFromPreset,
-	getMachinePreset
+	getMachinePreset,
+	isDrinkSupportedByMachine
 } from '$lib/data/machines';
 import type {
 	AppState,
@@ -79,6 +80,10 @@ class AppStore {
 	activeBean = $derived<BeanProfile>(
 		this.state.grinder.beans.find((b) => b.id === this.state.grinder.activeBeanId) ??
 			this.state.grinder.beans[0]
+	);
+
+	visibleDrinks = $derived<DrinkRecipe[]>(
+		this.state.drinks.filter((d) => isDrinkSupportedByMachine(d, this.state.machine))
 	);
 
 	carafeSummary = $derived(
@@ -635,13 +640,13 @@ class AppStore {
 			bean.settlingBrewsRemaining = Math.min(bean.settlingBrewsRemaining, nextDial.settlingBrews);
 		}
 
-		// Drop cool-carafe-only items from queue on single-carafe machines
-		if (applied.machine.milkSystem === 'single-carafe') {
-			const hotIds = new Set(
-				this.state.drinks.filter((d) => d.carafe === 'hot').map((d) => d.id)
-			);
-			this.state.queue = this.state.queue.filter((q) => hotIds.has(q.drinkId));
-		}
+		// Drop drinks not supported by the newly selected machine from the active queue
+		const supportedIds = new Set(
+			this.state.drinks
+				.filter((d) => isDrinkSupportedByMachine(d, applied.machine))
+				.map((d) => d.id)
+		);
+		this.state.queue = this.state.queue.filter((q) => supportedIds.has(q.drinkId));
 
 		this.persist();
 		if (!options?.silent) {
@@ -651,7 +656,7 @@ class AppStore {
 					: `${applied.machine.brand} ${applied.machine.name}`;
 			this.notify(
 				`Machine set to ${displayTitle}`,
-				'Milk container, grinder dial, and care schedule updated.',
+				'Milk container, drink menu, grinder dial, and care schedule updated.',
 				'success'
 			);
 		}
@@ -667,7 +672,10 @@ class AppStore {
 						Math.min(30, Math.round(patch.grinderDial.max))
 					),
 					step: (patch.grinderDial.step === 1 ? 1 : 0.5) as 0.5 | 1,
-					settlingBrews: Math.min(5, Math.max(1, Math.round(patch.grinderDial.settlingBrews)))
+					settlingBrews: Math.min(5, Math.max(1, Math.round(patch.grinderDial.settlingBrews))),
+					...(patch.grinderDial.electronic ?? prev.grinderDial.electronic
+						? { electronic: true }
+						: {})
 				}
 			: prev.grinderDial;
 

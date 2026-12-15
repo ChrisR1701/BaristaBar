@@ -101,6 +101,54 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			isCustom: false
 		},
 		{
+			id: 'cappuccino-mix',
+			name: 'Cappuccino Mix',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(85, 115, 145, 180),
+			frothLevel: 'creamy',
+			aromaLevel: 3,
+			recommendedMugMl: 240,
+			notes: 'Espresso brews first, then creamy hot milk mixes through (De’Longhi Magnifica Plus, Eletta Explore & Rivelia).',
+			isCustom: false
+		},
+		{
+			id: 'cortado',
+			name: 'Cortado',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(45, 60, 75, 90),
+			frothLevel: 'creamy',
+			aromaLevel: 4,
+			recommendedMugMl: 140,
+			notes: 'Short, balanced espresso cut with warm creamy milk (approx. 1:1 ratio).',
+			isCustom: false
+		},
+		{
+			id: 'espresso-macchiato',
+			name: 'Espresso Macchiato',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(25, 35, 45, 60),
+			frothLevel: 'dense',
+			aromaLevel: 4,
+			recommendedMugMl: 100,
+			notes: 'Rich espresso topped with a small spoonful of dense hot milk foam.',
+			isCustom: false
+		},
+		{
+			id: 'mylatte',
+			name: 'MyLatte',
+			carafe: 'hot',
+			defaultSize: 'M',
+			sizes: estSizes(100, 140, 180, 210),
+			frothLevel: 'creamy',
+			aromaLevel: 3,
+			recommendedMugMl: 300,
+			notes: 'De’Longhi Magnifica Evo zero-waste mode — steams and dispenses ALL milk poured into the 220 ml carafe.',
+			isCustom: false
+		},
+		{
 			id: 'hot-milk',
 			name: 'Hot Milk',
 			carafe: 'hot',
