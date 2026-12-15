@@ -52,6 +52,7 @@
 	const unit = $derived(appStore.state.settings.unit);
 
 	const setupSteps = [
+		{ id: 'welcome', label: 'Welcome' },
 		{ id: 'machine', label: 'Machine' },
 		{ id: 'profile', label: 'Profile' },
 		{ id: 'drinks', label: 'Drinks' },
@@ -61,7 +62,7 @@
 	// 0-indexed step for Skeleton's Steps control
 	let step = $state(0);
 
-	// Step 1: Coffee Machine Profile
+	// Step 2: Coffee Machine Profile
 	let selectedPresetId = $state(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID);
 	let customMachineName = $state(
 		appStore.state.machine.presetId === 'custom-machine' ? appStore.state.machine.name : ''
@@ -115,7 +116,7 @@
 		}
 	}
 
-	// Step 2: Profile & Appearance
+	// Step 3: Profile & Appearance
 	let profileName = $state(
 		appStore.activeProfile.name === 'Home Barista' ? '' : appStore.activeProfile.name
 	);
@@ -126,7 +127,7 @@
 	);
 	let themeMode = $state<ThemeMode>(appStore.state.settings.themeMode);
 
-	// Step 3: Favorite Quick Pours
+	// Step 4: Favorite Quick Pours
 	let defaultSize = $state<DrinkSize>('M');
 	let selectedMap = $state<Record<string, DrinkSize>>(
 		Object.fromEntries(appStore.activeProfile.favorites.map((f) => [f.drinkId, f.size]))
@@ -167,7 +168,7 @@
 		selectedMap = next;
 	}
 
-	// Step 4: Current Beans & Grinder Starting Point
+	// Step 5: Current Beans & Grinder Starting Point
 	let beanName = $state(
 		appStore.activeBean.name === 'House Espresso Beans' ? '' : appStore.activeBean.name
 	);
@@ -235,11 +236,6 @@
 			aromaLevel
 		});
 	}
-
-	function handleSkip() {
-		appStore.applyThemeToDocument(appStore.state.settings.themeMode);
-		appStore.skipOnboarding();
-	}
 </script>
 
 <Steps
@@ -263,40 +259,46 @@
 				<div>
 					<span class="block font-bold text-base tracking-tight leading-tight">BaristaBar</span>
 					<span class="text-[11px] text-surface-600-400">
-						Quick Setup · Step {Math.min(step + 1, setupSteps.length)} of {setupSteps.length} · {activeStepMeta.label}
+						Guided Setup · Step {Math.min(step + 1, setupSteps.length)} of {setupSteps.length} · {activeStepMeta.label}
 					</span>
 				</div>
 			</div>
-
-			<button
-				type="button"
-				class="btn btn-sm preset-tonal-surface text-xs font-semibold"
-				onclick={handleSkip}
-			>
-				Skip
-			</button>
 		</div>
 
-		<!-- Skeleton Steps Indicator Bar -->
+		<!-- Skeleton Steps Indicator Bar (future steps locked) -->
 		<div class="mx-auto w-full max-w-2xl px-4 pb-3">
 			<Steps.List class="w-full">
 				{#each setupSteps as item, index (item.id)}
+					{@const isFuture = index > step}
 					<Steps.Item {index}>
-						<Steps.Trigger class="cursor-pointer group">
-							<Steps.Indicator class="text-xs font-bold tabular-nums transition-colors">
-								{#if index < step}
-									<Check class="h-4 w-4" />
-								{:else}
-									{index + 1}
-								{/if}
-							</Steps.Indicator>
-							<span
-								class="text-xs font-semibold hidden sm:inline transition-colors {index === step
-									? 'text-surface-950-50'
-									: 'text-surface-600-400 group-hover:text-surface-950-50'}"
-							>
-								{item.label}
-							</span>
+						<Steps.Trigger>
+							{#snippet element(attributes)}
+								<button
+									{...attributes}
+									disabled={isFuture}
+									aria-disabled={isFuture ? 'true' : undefined}
+									class="flex items-center gap-1.5 transition-opacity {isFuture
+										? 'cursor-not-allowed opacity-45'
+										: 'cursor-pointer group'}"
+								>
+									<Steps.Indicator class="text-xs font-bold tabular-nums transition-colors">
+										{#if index < step}
+											<Check class="h-4 w-4" />
+										{:else}
+											{index + 1}
+										{/if}
+									</Steps.Indicator>
+									<span
+										class="text-xs font-semibold hidden sm:inline transition-colors {index === step
+											? 'text-surface-950-50'
+											: isFuture
+												? 'text-surface-500'
+												: 'text-surface-600-400 group-hover:text-surface-950-50'}"
+									>
+										{item.label}
+									</span>
+								</button>
+							{/snippet}
 						</Steps.Trigger>
 						{#if index < setupSteps.length - 1}
 							<Steps.Separator />
@@ -308,13 +310,119 @@
 	</header>
 
 	<!-- Step Content Panels -->
-	<main class="flex-1 mx-auto w-full max-w-2xl px-4 py-6 sm:py-8">
-		<Steps.Content index={0} class="space-y-6">
-			<!-- STEP 1: Choose Your Coffee Machine -->
+	<main class="flex-1 mx-auto w-full max-w-2xl px-4 py-6 sm:py-8 flex flex-col">
+		<!-- STEP 1: Animated Brand Welcome Screen -->
+		<Steps.Content
+			index={0}
+			class="step-panel data-[state=closed]:hidden flex-1 flex flex-col justify-center py-4 sm:py-8 space-y-8"
+		>
+			<div class="flex flex-col items-center text-center space-y-5">
+				<!-- Animated BaristaBar Logo Emblem -->
+				<div class="relative flex items-center justify-center welcome-logo-enter">
+					<div
+						class="welcome-aura absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-primary-500/35 via-secondary-400/25 to-primary-600/30 blur-xl"
+						aria-hidden="true"
+					></div>
+					<div
+						class="relative h-24 w-24 sm:h-28 sm:w-28 rounded-[1.75rem] shadow-2xl shadow-primary-500/25 ring-1 ring-white/20 overflow-hidden"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 64 64"
+							class="h-full w-full"
+							role="img"
+							aria-label="BaristaBar logo"
+						>
+							<defs>
+								<linearGradient id="welcome-brand-bg" x1="0" y1="0" x2="1" y2="1">
+									<stop offset="0%" stop-color="#2563eb" />
+									<stop offset="100%" stop-color="#0ea5e9" />
+								</linearGradient>
+								<linearGradient id="welcome-shine" x1="0" y1="0" x2="0" y2="1">
+									<stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+									<stop offset="55%" stop-color="#ffffff" stop-opacity="0" />
+								</linearGradient>
+							</defs>
+							<rect width="64" height="64" rx="16" fill="url(#welcome-brand-bg)" />
+							<rect width="64" height="32" rx="16" fill="url(#welcome-shine)" />
+							<g
+								transform="translate(10, 10) scale(1.8333)"
+								fill="none"
+								stroke="#f8fafc"
+								stroke-width="1.9"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path class="welcome-steam steam-1" d="M6 2.5v2.2" />
+								<path class="welcome-steam steam-2" d="M10 1.8v2.6" />
+								<path class="welcome-steam steam-3" d="M14 2.5v2.2" />
+								<path
+									d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"
+								/>
+							</g>
+						</svg>
+					</div>
+				</div>
+
+				<div class="space-y-3 max-w-lg welcome-fade-up" style="animation-delay: 120ms;">
+					<span class="badge preset-tonal-primary text-xs font-bold gap-1.5 px-3 py-1">
+						<Sparkles class="h-3.5 w-3.5" />
+						Home Espresso Companion
+					</span>
+					<h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+						Welcome to BaristaBar
+					</h1>
+					<p class="text-sm sm:text-base text-surface-600-400 leading-relaxed">
+						Pour the exact milk you need, dial in your grinder for every bag of beans, and stay ahead of machine care — tailored to your espresso machine.
+					</p>
+				</div>
+			</div>
+
+			<!-- 3 Animated Feature Highlight Cards -->
+			<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 welcome-fade-up" style="animation-delay: 240ms;">
+				<div class="card border border-surface-200-800 bg-surface-100-900/75 p-4 space-y-1.5">
+					<div class="flex h-9 w-9 items-center justify-center rounded-xl preset-tonal-primary">
+						<Scale class="h-4.5 w-4.5" />
+					</div>
+					<p class="text-sm font-bold">Zero-Waste Milk</p>
+					<p class="text-xs text-surface-600-400 leading-snug">
+						Exact carafe lines, milk jug ml, or direct-from-carton estimates for every round.
+					</p>
+				</div>
+				<div class="card border border-surface-200-800 bg-surface-100-900/75 p-4 space-y-1.5">
+					<div class="flex h-9 w-9 items-center justify-center rounded-xl preset-tonal-primary">
+						<Gauge class="h-4.5 w-4.5" />
+					</div>
+					<p class="text-sm font-bold">Grinder Dial-In</p>
+					<p class="text-xs text-surface-600-400 leading-snug">
+						Shot timer and dial recommendations matched to your machine’s burr range.
+					</p>
+				</div>
+				<div class="card border border-surface-200-800 bg-surface-100-900/75 p-4 space-y-1.5">
+					<div class="flex h-9 w-9 items-center justify-center rounded-xl preset-tonal-primary">
+						<Wrench class="h-4.5 w-4.5" />
+					</div>
+					<p class="text-sm font-bold">Smart Care Logs</p>
+					<p class="text-xs text-surface-600-400 leading-snug">
+						Timely reminders for carafe &amp; milk-tube cleans, filters, and descaling.
+					</p>
+				</div>
+			</div>
+
+			<p
+				class="text-center text-xs text-surface-500 welcome-fade-up"
+				style="animation-delay: 340ms;"
+			>
+				Guided 4-step setup · Takes ~30 seconds · Saved privately offline on your device
+			</p>
+		</Steps.Content>
+
+		<Steps.Content index={1} class="step-panel space-y-6">
+			<!-- STEP 2: Choose Your Coffee Machine -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
-					<Sparkles class="h-3.5 w-3.5" />
-					Welcome to BaristaBar
+					<Cpu class="h-3.5 w-3.5" />
+					Your Machine
 				</span>
 				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
 					Pick your espresso machine
@@ -322,25 +430,6 @@
 				<p class="text-sm text-surface-600-400 leading-relaxed">
 					BaristaBar adapts its milk gauge (Dual Carafe, Single Carafe, or Intake Tube), grinder dial scale, and care schedule to your machine. You can customize or switch anytime in Settings.
 				</p>
-			</div>
-
-			<!-- 3 Feature Highlights -->
-			<div class="grid grid-cols-3 gap-2.5">
-				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
-					<Scale class="h-4 w-4 text-primary-500" />
-					<p class="text-xs font-bold">Exact Milk</p>
-					<p class="text-[11px] text-surface-600-400 leading-snug">Carafe lines, jug ml, or carton mode</p>
-				</div>
-				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
-					<Gauge class="h-4 w-4 text-primary-500" />
-					<p class="text-xs font-bold">Grinder Helper</p>
-					<p class="text-[11px] text-surface-600-400 leading-snug">Matched to your burr dial scale</p>
-				</div>
-				<div class="card border border-surface-200-800 bg-surface-100-900/70 p-3 space-y-1">
-					<Wrench class="h-4 w-4 text-primary-500" />
-					<p class="text-xs font-bold">Care Alerts</p>
-					<p class="text-[11px] text-surface-600-400 leading-snug">Tailored milk, filter &amp; descale logs</p>
-				</div>
 			</div>
 
 			<!-- Machine Preset Cards -->
@@ -493,8 +582,8 @@
 			{/if}
 		</Steps.Content>
 
-		<Steps.Content index={1} class="space-y-6">
-			<!-- STEP 2: Profile & Appearance -->
+		<Steps.Content index={2} class="step-panel space-y-6">
+			<!-- STEP 3: Profile & Appearance -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Coffee class="h-3.5 w-3.5" />
@@ -583,8 +672,8 @@
 			</section>
 		</Steps.Content>
 
-		<Steps.Content index={2} class="space-y-6">
-			<!-- STEP 3: Pin Favorite Quick Pours & Default Size -->
+		<Steps.Content index={3} class="step-panel space-y-6">
+			<!-- STEP 4: Pin Favorite Quick Pours & Default Size -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Star class="h-3.5 w-3.5 fill-current" />
@@ -713,8 +802,8 @@
 			</div>
 		</Steps.Content>
 
-		<Steps.Content index={3} class="space-y-6">
-			<!-- STEP 4: Current Coffee Beans & Starting Grinder Dial -->
+		<Steps.Content index={4} class="step-panel space-y-6">
+			<!-- STEP 5: Current Coffee Beans & Starting Grinder Dial -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Gauge class="h-3.5 w-3.5" />
@@ -868,20 +957,27 @@
 	<footer
 		class="sticky bottom-0 z-20 border-t border-surface-200-800 bg-surface-100-900/95 backdrop-blur-md px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
 	>
-		<div class="mx-auto w-full max-w-2xl flex items-center justify-between gap-3">
-			{#if step === 0}
-				<button type="button" class="btn preset-tonal-surface text-sm font-semibold" onclick={handleSkip}>
-					Skip for now
-				</button>
-			{:else}
+		<div
+			class="mx-auto w-full max-w-2xl flex items-center gap-3 {step === 0
+				? 'justify-center'
+				: 'justify-between'}"
+		>
+			{#if step > 0}
 				<Steps.PrevTrigger class="btn preset-tonal-surface text-sm font-semibold">
 					<ArrowLeft class="h-4 w-4" />
 					<span>Back</span>
 				</Steps.PrevTrigger>
 			{/if}
 
-			<Steps.NextTrigger class="btn preset-filled-primary-500 text-sm font-bold">
-				{#if step < setupSteps.length - 1}
+			<Steps.NextTrigger
+				class="btn preset-filled-primary-500 text-sm font-bold {step === 0
+					? 'w-full sm:w-auto sm:min-w-[220px] py-2.5 text-base shadow-lg shadow-primary-500/20'
+					: ''}"
+			>
+				{#if step === 0}
+					<span>Get Started</span>
+					<ArrowRight class="h-4 w-4" />
+				{:else if step < setupSteps.length - 1}
 					<span>Continue</span>
 					<ArrowRight class="h-4 w-4" />
 				{:else}
@@ -892,3 +988,105 @@
 		</div>
 	</footer>
 </Steps>
+
+<style>
+	.welcome-logo-enter {
+		animation: welcomeLogoPop 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+
+	.welcome-aura {
+		animation: welcomeAuraPulse 3.8s ease-in-out infinite;
+	}
+
+	.welcome-fade-up {
+		animation: welcomeFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+
+	.welcome-steam {
+		transform-origin: center;
+		animation: steamRise 2.4s ease-in-out infinite;
+	}
+
+	.steam-1 {
+		animation-delay: 0s;
+	}
+
+	.steam-2 {
+		animation-delay: 0.45s;
+	}
+
+	.steam-3 {
+		animation-delay: 0.9s;
+	}
+
+	:global(.step-panel[data-state='open']) {
+		animation: stepPanelEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+
+	@keyframes welcomeLogoPop {
+		0% {
+			opacity: 0;
+			transform: translateY(14px) scale(0.86);
+		}
+		100% {
+			opacity: 1;
+			transform: translateY(0) scale(1);
+		}
+	}
+
+	@keyframes welcomeAuraPulse {
+		0%,
+		100% {
+			opacity: 0.55;
+			transform: scale(0.96);
+		}
+		50% {
+			opacity: 0.95;
+			transform: scale(1.06);
+		}
+	}
+
+	@keyframes welcomeFadeUp {
+		0% {
+			opacity: 0;
+			transform: translateY(14px);
+		}
+		100% {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@keyframes steamRise {
+		0%,
+		100% {
+			opacity: 0.45;
+			transform: translateY(0.8px);
+		}
+		50% {
+			opacity: 1;
+			transform: translateY(-1.3px);
+		}
+	}
+
+	@keyframes stepPanelEnter {
+		0% {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+		100% {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.welcome-logo-enter,
+		.welcome-aura,
+		.welcome-fade-up,
+		.welcome-steam,
+		:global(.step-panel[data-state='open']) {
+			animation: none !important;
+		}
+	}
+</style>
