@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { SegmentedControl, Switch } from '@skeletonlabs/skeleton-svelte';
+	import { SegmentedControl, Steps, Switch } from '@skeletonlabs/skeleton-svelte';
 	import {
 		ArrowLeft,
 		ArrowRight,
@@ -51,7 +51,15 @@
 
 	const unit = $derived(appStore.state.settings.unit);
 
-	let step = $state<1 | 2 | 3 | 4>(1);
+	const setupSteps = [
+		{ id: 'machine', label: 'Machine' },
+		{ id: 'profile', label: 'Profile' },
+		{ id: 'drinks', label: 'Drinks' },
+		{ id: 'grinder', label: 'Grinder' }
+	] as const;
+
+	// 0-indexed step for Skeleton's Steps control
+	let step = $state(0);
 
 	// Step 1: Coffee Machine Profile
 	let selectedPresetId = $state(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID);
@@ -181,6 +189,8 @@
 					: 'grid-cols-6'
 	);
 
+	const activeStepMeta = $derived(setupSteps[Math.min(step, setupSteps.length - 1)]);
+
 	function selectTheme(mode: ThemeMode) {
 		themeMode = mode;
 		appStore.applyThemeToDocument(mode);
@@ -193,17 +203,10 @@
 		aromaLevel = preset.suggestedAroma;
 	}
 
-	function goNext() {
-		if (step < 4) {
-			step = (step + 1) as 1 | 2 | 3 | 4;
-			if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-		}
-	}
-
-	function goBack() {
-		if (step > 1) {
-			step = (step - 1) as 1 | 2 | 3 | 4;
-			if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+	function handleStepChange(nextStep: number) {
+		step = nextStep;
+		if (typeof window !== 'undefined') {
+			window.scrollTo({ top: 0, behavior: 'smooth' });
 		}
 	}
 
@@ -239,10 +242,14 @@
 	}
 </script>
 
-<div
-	class="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col bg-surface-50-950 text-surface-950-50"
+<Steps
+	{step}
+	count={setupSteps.length}
+	onStepChange={(details) => handleStepChange(details.step)}
+	onStepComplete={handleFinish}
+	class="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col !gap-0 bg-surface-50-950 text-surface-950-50"
 >
-	<!-- Top Safe-Area Header -->
+	<!-- Top Safe-Area Header with Skeleton Steps.List -->
 	<header
 		class="sticky top-0 z-20 pwa-header-safe border-b border-surface-200-800 bg-surface-50-950/90 backdrop-blur-md"
 	>
@@ -255,7 +262,9 @@
 				</div>
 				<div>
 					<span class="block font-bold text-base tracking-tight leading-tight">BaristaBar</span>
-					<span class="text-[11px] text-surface-600-400">Quick Setup · Step {step} of 4</span>
+					<span class="text-[11px] text-surface-600-400">
+						Quick Setup · Step {Math.min(step + 1, setupSteps.length)} of {setupSteps.length} · {activeStepMeta.label}
+					</span>
 				</div>
 			</div>
 
@@ -268,26 +277,39 @@
 			</button>
 		</div>
 
-		<!-- 4-Step Progress Bar -->
+		<!-- Skeleton Steps Indicator Bar -->
 		<div class="mx-auto w-full max-w-2xl px-4 pb-3">
-			<div class="grid grid-cols-4 gap-2">
-				{#each [1, 2, 3, 4] as idx (idx)}
-					<button
-						type="button"
-						class="h-1.5 rounded-full transition-colors cursor-pointer {idx <= step
-							? 'bg-primary-500'
-							: 'bg-surface-200-800'}"
-						onclick={() => (step = idx as 1 | 2 | 3 | 4)}
-						aria-label="Go to step {idx}"
-					></button>
+			<Steps.List class="w-full">
+				{#each setupSteps as item, index (item.id)}
+					<Steps.Item {index}>
+						<Steps.Trigger class="cursor-pointer group">
+							<Steps.Indicator class="text-xs font-bold tabular-nums transition-colors">
+								{#if index < step}
+									<Check class="h-4 w-4" />
+								{:else}
+									{index + 1}
+								{/if}
+							</Steps.Indicator>
+							<span
+								class="text-xs font-semibold hidden sm:inline transition-colors {index === step
+									? 'text-surface-950-50'
+									: 'text-surface-600-400 group-hover:text-surface-950-50'}"
+							>
+								{item.label}
+							</span>
+						</Steps.Trigger>
+						{#if index < setupSteps.length - 1}
+							<Steps.Separator />
+						{/if}
+					</Steps.Item>
 				{/each}
-			</div>
+			</Steps.List>
 		</div>
 	</header>
 
-	<!-- Step Content -->
-	<main class="flex-1 mx-auto w-full max-w-2xl px-4 py-6 sm:py-8 space-y-6">
-		{#if step === 1}
+	<!-- Step Content Panels -->
+	<main class="flex-1 mx-auto w-full max-w-2xl px-4 py-6 sm:py-8">
+		<Steps.Content index={0} class="space-y-6">
 			<!-- STEP 1: Choose Your Coffee Machine -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
@@ -469,7 +491,9 @@
 					</div>
 				</section>
 			{/if}
-		{:else if step === 2}
+		</Steps.Content>
+
+		<Steps.Content index={1} class="space-y-6">
 			<!-- STEP 2: Profile & Appearance -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
@@ -557,7 +581,9 @@
 					</SegmentedControl>
 				</div>
 			</section>
-		{:else if step === 3}
+		</Steps.Content>
+
+		<Steps.Content index={2} class="space-y-6">
 			<!-- STEP 3: Pin Favorite Quick Pours & Default Size -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
@@ -685,7 +711,9 @@
 					</div>
 				{/each}
 			</div>
-		{:else}
+		</Steps.Content>
+
+		<Steps.Content index={3} class="space-y-6">
 			<!-- STEP 4: Current Coffee Beans & Starting Grinder Dial -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
@@ -833,36 +861,34 @@
 					Tip: Only turn your machine’s grinder dial while the grinder is actively running, and pull {activeDial.settlingBrews} shots before judging an adjustment. You can dial in shots anytime under <strong>Calibrate → Grinder Dial-In</strong>.
 				</p>
 			</section>
-		{/if}
+		</Steps.Content>
 	</main>
 
-	<!-- Sticky Bottom Action Bar -->
+	<!-- Sticky Bottom Action Bar (Skeleton Steps Prev / Next Triggers) -->
 	<footer
 		class="sticky bottom-0 z-20 border-t border-surface-200-800 bg-surface-100-900/95 backdrop-blur-md px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
 	>
 		<div class="mx-auto w-full max-w-2xl flex items-center justify-between gap-3">
-			{#if step === 1}
+			{#if step === 0}
 				<button type="button" class="btn preset-tonal-surface text-sm font-semibold" onclick={handleSkip}>
 					Skip for now
 				</button>
 			{:else}
-				<button type="button" class="btn preset-tonal-surface text-sm font-semibold" onclick={goBack}>
+				<Steps.PrevTrigger class="btn preset-tonal-surface text-sm font-semibold">
 					<ArrowLeft class="h-4 w-4" />
 					<span>Back</span>
-				</button>
+				</Steps.PrevTrigger>
 			{/if}
 
-			{#if step < 4}
-				<button type="button" class="btn preset-filled-primary-500 text-sm font-bold" onclick={goNext}>
+			<Steps.NextTrigger class="btn preset-filled-primary-500 text-sm font-bold">
+				{#if step < setupSteps.length - 1}
 					<span>Continue</span>
 					<ArrowRight class="h-4 w-4" />
-				</button>
-			{:else}
-				<button type="button" class="btn preset-filled-primary-500 text-sm font-bold" onclick={handleFinish}>
+				{:else}
 					<Sparkles class="h-4 w-4" />
 					<span>Start Brewing</span>
-				</button>
-			{/if}
+				{/if}
+			</Steps.NextTrigger>
 		</div>
 	</footer>
-</div>
+</Steps>
