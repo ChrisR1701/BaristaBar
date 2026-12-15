@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { Dialog, Portal, SegmentedControl, Switch } from '@skeletonlabs/skeleton-svelte';
+	import { Dialog, Portal, SegmentedControl, Switch, Tabs } from '@skeletonlabs/skeleton-svelte';
 	import {
 		AlertTriangle,
+		ArrowLeft,
 		Check,
-		Cpu,
+		ChevronDown,
 		Download,
 		Edit3,
 		Flame,
 		Milk,
 		Plus,
 		RotateCcw,
+		SlidersHorizontal,
 		Snowflake,
 		Sparkles,
 		Trash2,
@@ -17,14 +19,20 @@
 		Users,
 		X
 	} from 'lucide-svelte';
+	import BrandVisual from '$lib/components/BrandVisual.svelte';
+	import MachineVisual from '$lib/components/MachineVisual.svelte';
 	import ProfileIcon, {
 		PROFILE_ICON_KEYS,
 		type ProfileIconKey
 	} from '$lib/components/ProfileIcon.svelte';
 	import {
 		DEFAULT_MACHINE_PRESET_ID,
-		MACHINE_PRESETS,
-		MILK_SYSTEM_LABELS
+		getBrandForPreset,
+		getBrandMeta,
+		getPresetsForBrand,
+		MACHINE_BRANDS,
+		MILK_SYSTEM_LABELS,
+		type MachineBrandId
 	} from '$lib/data/machines';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
@@ -43,11 +51,20 @@
 	let resetDialogOpen = $state(false);
 	let importError = $state('');
 
-	let selectedPresetId = $state(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID);
+	let machineTab = $state<'brand' | 'machine'>('brand');
+	let browseBrandId = $state<MachineBrandId>(
+		getBrandForPreset(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
+	);
+	let showFineTuneSpecs = $state(appStore.state.machine.presetId === 'custom-machine');
 	let hotNotchesText = $state(appStore.state.carafes.hot.notchesMl.join(', '));
 	let coolNotchesText = $state(appStore.state.carafes.cool.notchesMl.join(', '));
 
 	const machine = $derived(appStore.state.machine);
+	const activeBrandId = $derived<MachineBrandId>(
+		getBrandForPreset(machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
+	);
+	const browseBrandMeta = $derived(getBrandMeta(browseBrandId));
+	const browseBrandPresets = $derived(getPresetsForBrand(browseBrandId));
 	const isDualCarafe = $derived(machine.milkSystem === 'dual-carafe');
 	const isIntakeTube = $derived(machine.milkSystem === 'intake-tube');
 	const visibleCarafeIds = $derived<readonly CarafeId[]>(
@@ -58,10 +75,24 @@
 	$effect(() => {
 		hotNotchesText = appStore.state.carafes.hot.notchesMl.join(', ');
 		coolNotchesText = appStore.state.carafes.cool.notchesMl.join(', ');
-		if (appStore.state.machine.presetId) {
-			selectedPresetId = appStore.state.machine.presetId;
-		}
 	});
+
+	function handleSelectBrand(brandId: MachineBrandId) {
+		browseBrandId = brandId;
+		machineTab = 'machine';
+		if (brandId === 'custom') {
+			showFineTuneSpecs = true;
+		}
+	}
+
+	function handleSelectMachinePreset(presetId: string) {
+		if (machine.presetId !== presetId) {
+			appStore.selectMachinePreset(presetId);
+		}
+		if (presetId === 'custom-machine') {
+			showFineTuneSpecs = true;
+		}
+	}
 
 	function parseNotches(raw: string, maxMl: number): number[] {
 		return raw
@@ -95,10 +126,6 @@
 			`${appStore.state.carafes[id].name} lines set to ${notches.join(', ')} ml.`,
 			'success'
 		);
-	}
-
-	function handleApplyPreset() {
-		appStore.selectMachinePreset(selectedPresetId);
 	}
 
 	function updateDialField(field: 'min' | 'max' | 'settlingBrews', raw: string) {
@@ -170,165 +197,330 @@
 	<div>
 		<h2 class="text-xl font-bold tracking-tight">Machine, Milk System &amp; Profiles</h2>
 		<p class="text-xs sm:text-sm text-surface-600-400">
-			Switch espresso machine profiles, fine-tune carafe or milk jug settings, manage household profiles, and export offline backups.
+			Pick your brand and machine visually, fine-tune carafe or milk jug settings, manage household profiles, and export offline backups.
 		</p>
 	</div>
 
-	<!-- Coffee Machine Profile Card -->
-	<section class="card border border-primary-500/35 bg-surface-100-900/80 p-4 sm:p-5 space-y-4">
-		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-			<div class="flex items-center gap-2.5">
-				<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl preset-tonal-primary">
-					<Cpu class="h-4.5 w-4.5" />
-				</div>
-				<div>
-					<h3 class="font-bold text-base">Coffee Machine Profile</h3>
-					<p class="text-xs text-surface-600-400">
-						Active: <strong>{machine.brand === 'Custom' || machine.brand === 'Universal' ? machine.name : `${machine.brand} ${machine.name}`}</strong>
-						· {MILK_SYSTEM_LABELS[machine.milkSystem].title} · Grinder {machine.grinderDial.min}–{machine.grinderDial.max}
-					</p>
+	<!-- Coffee Machine Profile Card (Visual Brand -> Machine Tabs) -->
+	<section class="card border border-primary-500/35 bg-surface-100-900/80 p-4 sm:p-5 space-y-5">
+		<!-- Active Machine Visual Banner -->
+		<div class="flex items-center gap-3.5 sm:gap-4">
+			<div class="w-24 sm:w-28 shrink-0 rounded-xl overflow-hidden border border-surface-200-800 shadow-xs">
+				<MachineVisual
+					presetId={machine.presetId}
+					milkSystem={machine.milkSystem}
+					class="w-full h-auto block"
+				/>
+			</div>
+			<div class="min-w-0 flex-1 space-y-1">
+				<span class="badge preset-tonal-primary text-[10px] font-bold uppercase tracking-wider">
+					Active Machine
+				</span>
+				<h3 class="font-extrabold text-base sm:text-lg leading-tight truncate">
+					{machine.brand === 'Custom' || machine.brand === 'Universal'
+						? machine.name
+						: `${machine.brand} ${machine.name}`}
+				</h3>
+				<div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+					<span class="badge preset-tonal-surface text-[11px] font-semibold">
+						{MILK_SYSTEM_LABELS[machine.milkSystem].title}
+					</span>
+					<span class="badge preset-tonal-surface text-[11px] font-semibold tabular-nums">
+						Grinder {machine.grinderDial.min}–{machine.grinderDial.max}
+					</span>
 				</div>
 			</div>
 		</div>
 
-		<!-- Preset Switcher -->
-		<div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
-			<label class="label flex-1 space-y-1">
-				<span class="label-text text-xs font-semibold">Machine Preset</span>
-				<select
-					class="select bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
-					bind:value={selectedPresetId}
+		<!-- Visual 2-Step Tabs: 1. Brand -> 2. Machine -->
+		<Tabs
+			value={machineTab}
+			onValueChange={(e) => {
+				if (e.value === 'brand' || e.value === 'machine') {
+					machineTab = e.value;
+				}
+			}}
+			class="space-y-4"
+		>
+			<Tabs.List class="grid grid-cols-2 gap-2.5 !border-0 !p-0">
+				<Tabs.Trigger
+					value="brand"
+					class="flex items-center gap-2.5 sm:gap-3 rounded-xl border p-2 sm:p-2.5 text-left transition-all cursor-pointer !border-b-[1px] {machineTab ===
+					'brand'
+						? 'border-primary-500 bg-primary-500/12 ring-1 ring-primary-500/45 shadow-sm'
+						: 'border-surface-200-800 bg-surface-50-950/70 hover:border-surface-400-600 opacity-85 hover:opacity-100'}"
 				>
-					{#each MACHINE_PRESETS as preset (preset.id)}
-						<option value={preset.id}>
-							{preset.brand === 'Custom' || preset.brand === 'Universal'
-								? preset.name
-								: `${preset.brand} ${preset.name}`} — {preset.shortTag}
-						</option>
+					<div class="w-14 sm:w-20 shrink-0 rounded-lg overflow-hidden shadow-xs">
+						<BrandVisual brandId={browseBrandId} class="w-full h-auto block" />
+					</div>
+					<div class="min-w-0 flex-1">
+						<span class="block text-[10px] font-bold uppercase tracking-wider text-primary-600-400">
+							1. Brand
+						</span>
+						<span class="block text-xs sm:text-sm font-bold truncate">
+							{browseBrandMeta.name}
+						</span>
+					</div>
+				</Tabs.Trigger>
+
+				<Tabs.Trigger
+					value="machine"
+					class="flex items-center gap-2.5 sm:gap-3 rounded-xl border p-2 sm:p-2.5 text-left transition-all cursor-pointer !border-b-[1px] {machineTab ===
+					'machine'
+						? 'border-primary-500 bg-primary-500/12 ring-1 ring-primary-500/45 shadow-sm'
+						: 'border-surface-200-800 bg-surface-50-950/70 hover:border-surface-400-600 opacity-85 hover:opacity-100'}"
+				>
+					<div class="w-14 sm:w-20 shrink-0 rounded-lg overflow-hidden shadow-xs">
+						<MachineVisual
+							presetId={machine.presetId}
+							milkSystem={machine.milkSystem}
+							class="w-full h-auto block"
+						/>
+					</div>
+					<div class="min-w-0 flex-1">
+						<span class="block text-[10px] font-bold uppercase tracking-wider text-primary-600-400">
+							2. Machine
+						</span>
+						<span class="block text-xs sm:text-sm font-bold truncate">
+							{machine.name}
+						</span>
+					</div>
+				</Tabs.Trigger>
+			</Tabs.List>
+
+			<!-- Page 1: Visual Brand Grid -->
+			<Tabs.Content value="brand" class="space-y-3 data-[state=closed]:hidden">
+				<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+					{#each MACHINE_BRANDS as brand (brand.id)}
+						{@const isActiveBrand = activeBrandId === brand.id}
+						{@const isBrowsing = browseBrandId === brand.id}
+						{@const modelCount = getPresetsForBrand(brand.id).length}
+						<button
+							type="button"
+							class="card border p-2 text-left space-y-2 cursor-pointer transition-all overflow-hidden {isActiveBrand
+								? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/45 shadow-sm'
+								: isBrowsing
+									? 'border-primary-500/60 bg-surface-50-950/90'
+									: 'border-surface-200-800 bg-surface-50-950/60 hover:border-surface-400-600'}"
+							onclick={() => handleSelectBrand(brand.id)}
+						>
+							<div class="relative rounded-lg overflow-hidden">
+								<BrandVisual brandId={brand.id} class="w-full h-auto block" />
+								{#if isActiveBrand}
+									<span
+										class="absolute top-1.5 right-1.5 flex h-5.5 w-5.5 items-center justify-center rounded-full preset-filled-primary-500 shadow-sm ring-2 ring-white/80"
+										title="Active brand"
+									>
+										<Check class="h-3 w-3" />
+									</span>
+								{/if}
+							</div>
+							<div class="px-0.5 flex items-center justify-between gap-1">
+								<span class="font-bold text-xs sm:text-sm truncate">{brand.name}</span>
+								<span class="badge preset-tonal-surface text-[10px] font-semibold shrink-0">
+									{brand.id === 'custom' ? 'Any' : `${modelCount}`}
+								</span>
+							</div>
+						</button>
 					{/each}
-				</select>
-			</label>
+				</div>
+			</Tabs.Content>
+
+			<!-- Page 2: Visual Machine Grid (filtered to selected brand) -->
+			<Tabs.Content value="machine" class="space-y-3 data-[state=closed]:hidden">
+				<div class="flex items-center justify-between gap-2">
+					<button
+						type="button"
+						class="btn btn-sm preset-tonal-surface text-xs font-semibold"
+						onclick={() => (machineTab = 'brand')}
+					>
+						<ArrowLeft class="h-3.5 w-3.5" />
+						<span>All Brands</span>
+					</button>
+					<span class="text-xs font-semibold text-surface-600-400">
+						{browseBrandMeta.name} · Tap to apply
+					</span>
+				</div>
+
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+					{#each browseBrandPresets as preset (preset.id)}
+						{@const isSelected = machine.presetId === preset.id}
+						<button
+							type="button"
+							class="card border p-2.5 text-left space-y-2.5 cursor-pointer transition-all {isSelected
+								? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/45 shadow-sm'
+								: 'border-surface-200-800 bg-surface-50-950/60 hover:border-surface-400-600'}"
+							onclick={() => handleSelectMachinePreset(preset.id)}
+						>
+							<div class="relative rounded-lg overflow-hidden">
+								<MachineVisual
+									presetId={preset.id}
+									milkSystem={preset.milkSystem}
+									class="w-full h-auto block"
+								/>
+								{#if isSelected}
+									<span
+										class="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full preset-filled-primary-500 shadow-sm ring-2 ring-white/80"
+										title="Active machine"
+									>
+										<Check class="h-3.5 w-3.5" />
+									</span>
+								{/if}
+							</div>
+							<div class="px-0.5 space-y-0.5">
+								<p class="font-bold text-sm leading-snug truncate">{preset.name}</p>
+								<p class="text-[11px] font-semibold text-primary-600-400 truncate">
+									{preset.shortTag}
+								</p>
+							</div>
+						</button>
+					{/each}
+				</div>
+			</Tabs.Content>
+		</Tabs>
+
+		<!-- Collapsible Fine-Tune Machine Specs -->
+		<div class="pt-2 border-t border-surface-200-800/70 space-y-3.5">
 			<button
 				type="button"
-				class="btn btn-sm preset-filled-primary-500 font-semibold h-10 shrink-0"
-				onclick={handleApplyPreset}
+				class="w-full flex items-center justify-between gap-2 text-xs font-semibold text-surface-700-300 hover:text-surface-950-50 cursor-pointer py-1"
+				onclick={() => (showFineTuneSpecs = !showFineTuneSpecs)}
+				aria-expanded={showFineTuneSpecs}
 			>
-				<Check class="h-4 w-4" />
-				<span>Apply Preset</span>
+				<span class="inline-flex items-center gap-2">
+					<SlidersHorizontal class="h-3.5 w-3.5 text-primary-500" />
+					<span>Fine-Tune Machine Specs</span>
+				</span>
+				<ChevronDown
+					class="h-4 w-4 transition-transform duration-200 {showFineTuneSpecs ? 'rotate-180' : ''}"
+				/>
 			</button>
-		</div>
 
-		<!-- Editable Machine Customization Fields -->
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2 border-t border-surface-200-800/70">
-			<label class="label space-y-1">
-				<span class="label-text text-xs font-semibold">Custom Display Name</span>
-				<input
-					type="text"
-					class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
-					value={machine.name}
-					onchange={(e) => appStore.updateMachineProfile({ name: e.currentTarget.value.trim() || machine.name })}
-				/>
-			</label>
+			{#if showFineTuneSpecs}
+				<div class="space-y-3.5 pt-1">
+					<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+						<label class="label space-y-1">
+							<span class="label-text text-xs font-semibold">Custom Display Name</span>
+							<input
+								type="text"
+								class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
+								value={machine.name}
+								onchange={(e) =>
+									appStore.updateMachineProfile({ name: e.currentTarget.value.trim() || machine.name })}
+							/>
+						</label>
 
-			<div class="space-y-1">
-				<span class="label-text text-xs font-semibold block">Milk System Type</span>
-				<SegmentedControl
-					value={machine.milkSystem}
-					onValueChange={(e) => {
-						if (
-							e.value === 'dual-carafe' ||
-							e.value === 'single-carafe' ||
-							e.value === 'intake-tube'
-						) {
-							appStore.updateMachineProfile({ milkSystem: e.value as MilkSystemType });
-						}
-					}}
-				>
-					<SegmentedControl.Control
-						class="grid grid-cols-3 bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg w-full"
-					>
-						<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
-						<SegmentedControl.Item value="dual-carafe" class="py-1.5 text-[11px] font-semibold cursor-pointer text-center">
-							<SegmentedControl.ItemText>Dual Carafe</SegmentedControl.ItemText>
-							<SegmentedControl.ItemHiddenInput />
-						</SegmentedControl.Item>
-						<SegmentedControl.Item value="single-carafe" class="py-1.5 text-[11px] font-semibold cursor-pointer text-center">
-							<SegmentedControl.ItemText>Single Carafe</SegmentedControl.ItemText>
-							<SegmentedControl.ItemHiddenInput />
-						</SegmentedControl.Item>
-						<SegmentedControl.Item value="intake-tube" class="py-1.5 text-[11px] font-semibold cursor-pointer text-center">
-							<SegmentedControl.ItemText>Intake Tube</SegmentedControl.ItemText>
-							<SegmentedControl.ItemHiddenInput />
-						</SegmentedControl.Item>
-					</SegmentedControl.Control>
-				</SegmentedControl>
-			</div>
-		</div>
+						<div class="space-y-1">
+							<span class="label-text text-xs font-semibold block">Milk System Type</span>
+							<SegmentedControl
+								value={machine.milkSystem}
+								onValueChange={(e) => {
+									if (
+										e.value === 'dual-carafe' ||
+										e.value === 'single-carafe' ||
+										e.value === 'intake-tube'
+									) {
+										appStore.updateMachineProfile({ milkSystem: e.value as MilkSystemType });
+									}
+								}}
+							>
+								<SegmentedControl.Control
+									class="grid grid-cols-3 bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg w-full"
+								>
+									<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
+									<SegmentedControl.Item
+										value="dual-carafe"
+										class="py-1.5 text-[11px] font-semibold cursor-pointer text-center"
+									>
+										<SegmentedControl.ItemText>Dual Carafe</SegmentedControl.ItemText>
+										<SegmentedControl.ItemHiddenInput />
+									</SegmentedControl.Item>
+									<SegmentedControl.Item
+										value="single-carafe"
+										class="py-1.5 text-[11px] font-semibold cursor-pointer text-center"
+									>
+										<SegmentedControl.ItemText>Single Carafe</SegmentedControl.ItemText>
+										<SegmentedControl.ItemHiddenInput />
+									</SegmentedControl.Item>
+									<SegmentedControl.Item
+										value="intake-tube"
+										class="py-1.5 text-[11px] font-semibold cursor-pointer text-center"
+									>
+										<SegmentedControl.ItemText>Intake Tube</SegmentedControl.ItemText>
+										<SegmentedControl.ItemHiddenInput />
+									</SegmentedControl.Item>
+								</SegmentedControl.Control>
+							</SegmentedControl>
+						</div>
+					</div>
 
-		<!-- Grinder Dial Spec -->
-		<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-			<label class="label space-y-1">
-				<span class="label-text text-xs font-semibold">Grinder Min</span>
-				<input
-					type="number"
-					min="0"
-					max="10"
-					class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
-					value={machine.grinderDial.min}
-					onchange={(e) => updateDialField('min', e.currentTarget.value)}
-				/>
-			</label>
-			<label class="label space-y-1">
-				<span class="label-text text-xs font-semibold">Grinder Max</span>
-				<input
-					type="number"
-					min="2"
-					max="30"
-					class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
-					value={machine.grinderDial.max}
-					onchange={(e) => updateDialField('max', e.currentTarget.value)}
-				/>
-			</label>
-			<div class="space-y-1">
-				<span class="label-text text-xs font-semibold block">Dial Step</span>
-				<div class="grid grid-cols-2 gap-1">
-					<button
-						type="button"
-						class="btn btn-sm py-2 text-xs font-semibold {machine.grinderDial.step === 0.5
-							? 'preset-filled-primary-500'
-							: 'preset-tonal-surface'}"
-						onclick={() =>
-							appStore.updateMachineProfile({
-								grinderDial: { ...machine.grinderDial, step: 0.5 }
-							})}
-					>
-						0.5
-					</button>
-					<button
-						type="button"
-						class="btn btn-sm py-2 text-xs font-semibold {machine.grinderDial.step === 1
-							? 'preset-filled-primary-500'
-							: 'preset-tonal-surface'}"
-						onclick={() =>
-							appStore.updateMachineProfile({
-								grinderDial: { ...machine.grinderDial, step: 1 }
-							})}
-					>
-						1.0
-					</button>
+					<!-- Grinder Dial Spec -->
+					<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+						<label class="label space-y-1">
+							<span class="label-text text-xs font-semibold">Grinder Min</span>
+							<input
+								type="number"
+								min="0"
+								max="10"
+								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+								value={machine.grinderDial.min}
+								onchange={(e) => updateDialField('min', e.currentTarget.value)}
+							/>
+						</label>
+						<label class="label space-y-1">
+							<span class="label-text text-xs font-semibold">Grinder Max</span>
+							<input
+								type="number"
+								min="2"
+								max="30"
+								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+								value={machine.grinderDial.max}
+								onchange={(e) => updateDialField('max', e.currentTarget.value)}
+							/>
+						</label>
+						<div class="space-y-1">
+							<span class="label-text text-xs font-semibold block">Dial Step</span>
+							<div class="grid grid-cols-2 gap-1">
+								<button
+									type="button"
+									class="btn btn-sm py-2 text-xs font-semibold {machine.grinderDial.step === 0.5
+										? 'preset-filled-primary-500'
+										: 'preset-tonal-surface'}"
+									onclick={() =>
+										appStore.updateMachineProfile({
+											grinderDial: { ...machine.grinderDial, step: 0.5 }
+										})}
+								>
+									0.5
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm py-2 text-xs font-semibold {machine.grinderDial.step === 1
+										? 'preset-filled-primary-500'
+										: 'preset-tonal-surface'}"
+									onclick={() =>
+										appStore.updateMachineProfile({
+											grinderDial: { ...machine.grinderDial, step: 1 }
+										})}
+								>
+									1.0
+								</button>
+							</div>
+						</div>
+						<label class="label space-y-1">
+							<span class="label-text text-xs font-semibold">Settling Brews</span>
+							<input
+								type="number"
+								min="1"
+								max="5"
+								class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
+								value={machine.grinderDial.settlingBrews}
+								onchange={(e) => updateDialField('settlingBrews', e.currentTarget.value)}
+							/>
+						</label>
+					</div>
 				</div>
-			</div>
-			<label class="label space-y-1">
-				<span class="label-text text-xs font-semibold">Settling Brews</span>
-				<input
-					type="number"
-					min="1"
-					max="5"
-					class="input bg-surface-50-950 border-surface-200-800 rounded-lg tabular-nums text-sm"
-					value={machine.grinderDial.settlingBrews}
-					onchange={(e) => updateDialField('settlingBrews', e.currentTarget.value)}
-				/>
-			</label>
+			{/if}
 		</div>
 	</section>
 

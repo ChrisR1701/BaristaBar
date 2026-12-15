@@ -18,15 +18,21 @@
 		Sun,
 		Wrench
 	} from 'lucide-svelte';
+	import BrandVisual from '$lib/components/BrandVisual.svelte';
+	import MachineVisual from '$lib/components/MachineVisual.svelte';
 	import ProfileIcon, {
 		PROFILE_ICON_KEYS,
 		type ProfileIconKey
 	} from '$lib/components/ProfileIcon.svelte';
 	import {
 		DEFAULT_MACHINE_PRESET_ID,
+		getBrandForPreset,
+		getBrandMeta,
 		getMachinePreset,
-		MACHINE_PRESETS,
-		MILK_SYSTEM_LABELS
+		getPresetsForBrand,
+		MACHINE_BRANDS,
+		MILK_SYSTEM_LABELS,
+		type MachineBrandId
 	} from '$lib/data/machines';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
@@ -53,6 +59,7 @@
 
 	const setupSteps = [
 		{ id: 'welcome', label: 'Welcome' },
+		{ id: 'brand', label: 'Brand' },
 		{ id: 'machine', label: 'Machine' },
 		{ id: 'profile', label: 'Profile' },
 		{ id: 'drinks', label: 'Drinks' },
@@ -62,8 +69,11 @@
 	// 0-indexed step for Skeleton's Steps control
 	let step = $state(0);
 
-	// Step 2: Coffee Machine Profile
+	// Step 2 & 3: Brand & Machine Selection
 	let selectedPresetId = $state(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID);
+	let selectedBrandId = $state<MachineBrandId>(
+		getBrandForPreset(appStore.state.machine.presetId ?? DEFAULT_MACHINE_PRESET_ID)
+	);
 	let customMachineName = $state(
 		appStore.state.machine.presetId === 'custom-machine' ? appStore.state.machine.name : ''
 	);
@@ -73,6 +83,8 @@
 	let customGrinderStep = $state<0.5 | 1>(appStore.state.machine.grinderDial.step);
 	let customContainerMaxMl = $state(appStore.state.carafes.hot.maxMl);
 
+	const activeBrandMeta = $derived(getBrandMeta(selectedBrandId));
+	const brandPresets = $derived(getPresetsForBrand(selectedBrandId));
 	const activePreset = $derived(getMachinePreset(selectedPresetId));
 	const activeMilkSystem = $derived<MilkSystemType>(
 		selectedPresetId === 'custom-machine' ? customMilkSystem : activePreset.milkSystem
@@ -94,9 +106,18 @@
 			activePreset.carafes.hot.notchesMl.length > 0
 	);
 
+	function selectBrand(brandId: MachineBrandId) {
+		selectedBrandId = brandId;
+		const presets = getPresetsForBrand(brandId);
+		if (presets.length > 0 && !presets.some((p) => p.id === selectedPresetId)) {
+			selectPreset(presets[0].id);
+		}
+	}
+
 	function selectPreset(presetId: string) {
 		selectedPresetId = presetId;
 		const preset = getMachinePreset(presetId);
+		selectedBrandId = preset.brandId;
 		const nextDial: GrinderDialSpec =
 			presetId === 'custom-machine'
 				? {
@@ -289,7 +310,7 @@
 										{/if}
 									</Steps.Indicator>
 									<span
-										class="text-xs font-semibold hidden sm:inline transition-colors {index === step
+										class="text-xs font-semibold hidden md:inline transition-colors {index === step
 											? 'text-surface-950-50'
 											: isFuture
 												? 'text-surface-500'
@@ -413,65 +434,112 @@
 				class="text-center text-xs text-surface-500 welcome-fade-up"
 				style="animation-delay: 340ms;"
 			>
-				Guided 4-step setup · Takes ~30 seconds · Saved privately offline on your device
+				Guided setup · Takes ~30 seconds · Saved privately offline on your device
 			</p>
 		</Steps.Content>
 
+		<!-- STEP 2: Visual Brand Selection -->
 		<Steps.Content index={1} class="step-panel space-y-6">
-			<!-- STEP 2: Choose Your Coffee Machine -->
-			<div class="space-y-2">
+			<div class="space-y-1.5">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Cpu class="h-3.5 w-3.5" />
-					Your Machine
+					Brand
 				</span>
 				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-					Pick your espresso machine
+					Choose your coffee brand
 				</h1>
-				<p class="text-sm text-surface-600-400 leading-relaxed">
-					BaristaBar adapts its milk gauge (Dual Carafe, Single Carafe, or Intake Tube), grinder dial scale, and care schedule to your machine. You can customize or switch anytime in Settings.
+				<p class="text-sm text-surface-600-400">
+					Tap your machine’s brand to see matching models.
 				</p>
 			</div>
 
-			<!-- Machine Preset Cards -->
-			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-				{#each MACHINE_PRESETS as preset (preset.id)}
-					{@const isSelected = selectedPresetId === preset.id}
+			<!-- Visual Brand Cards Grid -->
+			<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+				{#each MACHINE_BRANDS as brand (brand.id)}
+					{@const isSelected = selectedBrandId === brand.id}
+					{@const modelCount = getPresetsForBrand(brand.id).length}
 					<button
 						type="button"
-						class="card border p-3.5 text-left space-y-1.5 cursor-pointer transition-all {isSelected
-							? 'border-primary-500 bg-primary-500/10 ring-1 ring-primary-500/50'
+						class="card border p-2.5 text-left space-y-2.5 cursor-pointer transition-all overflow-hidden {isSelected
+							? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/50 shadow-md'
 							: 'border-surface-200-800 bg-surface-100-900/75 hover:border-surface-400-600'}"
-						onclick={() => selectPreset(preset.id)}
+						onclick={() => selectBrand(brand.id)}
 					>
-						<div class="flex items-start justify-between gap-2">
-							<div class="min-w-0">
-								<span class="text-[10px] font-bold uppercase tracking-wider text-surface-500 block">
-									{preset.brand}
+						<div class="relative rounded-xl overflow-hidden">
+							<BrandVisual brandId={brand.id} class="w-full h-auto block" />
+							{#if isSelected}
+								<span
+									class="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full preset-filled-primary-500 shadow-md ring-2 ring-white/80"
+								>
+									<Check class="h-3.5 w-3.5" />
 								</span>
-								<h3 class="font-bold text-sm leading-snug">{preset.name}</h3>
-							</div>
-							<span
-								class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border {isSelected
-									? 'preset-filled-primary-500 border-primary-500'
-									: 'border-surface-300-700 bg-surface-50-950'}"
-							>
-								{#if isSelected}
-									<Check class="h-3 w-3" />
-								{/if}
-							</span>
+							{/if}
 						</div>
-						<p class="text-[11px] font-semibold text-primary-600-400">{preset.shortTag}</p>
-						<p class="text-[11px] text-surface-600-400 leading-snug">{preset.notes}</p>
+						<div class="px-1 space-y-0.5">
+							<div class="flex items-center justify-between gap-1">
+								<h3 class="font-bold text-sm truncate">{brand.name}</h3>
+								<span class="badge preset-tonal-surface text-[10px] font-semibold shrink-0">
+									{brand.id === 'custom' ? 'Any' : `${modelCount}`}
+								</span>
+							</div>
+							<p class="text-[11px] text-surface-600-400 truncate">{brand.tagline}</p>
+						</div>
 					</button>
 				{/each}
 			</div>
+		</Steps.Content>
 
-			<!-- Inline Custom Machine Quick Config -->
-			{#if selectedPresetId === 'custom-machine'}
+		<!-- STEP 3: Visual Machine Selection (filtered to selected brand) -->
+		<Steps.Content index={2} class="step-panel space-y-6">
+			<div class="space-y-1.5">
+				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
+					<Cpu class="h-3.5 w-3.5" />
+					{activeBrandMeta.name}
+				</span>
+				<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+					{selectedBrandId === 'custom' ? 'Configure your machine' : 'Pick your machine'}
+				</h1>
+				<p class="text-sm text-surface-600-400">
+					{selectedBrandId === 'custom'
+						? 'Choose your milk system and grinder dial range.'
+						: 'Select the model closest to yours — you can tweak any setting later.'}
+				</p>
+			</div>
+
+			{#if selectedBrandId !== 'custom'}
+				<!-- Visual Machine Preset Cards -->
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+					{#each brandPresets as preset (preset.id)}
+						{@const isSelected = selectedPresetId === preset.id}
+						<button
+							type="button"
+							class="card border p-3 text-left space-y-3 cursor-pointer transition-all {isSelected
+								? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/50 shadow-md'
+								: 'border-surface-200-800 bg-surface-100-900/75 hover:border-surface-400-600'}"
+							onclick={() => selectPreset(preset.id)}
+						>
+							<div class="relative rounded-xl overflow-hidden">
+								<MachineVisual presetId={preset.id} milkSystem={preset.milkSystem} class="w-full h-auto block" />
+								{#if isSelected}
+									<span
+										class="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full preset-filled-primary-500 shadow-md ring-2 ring-white/80"
+									>
+										<Check class="h-3.5 w-3.5" />
+									</span>
+								{/if}
+							</div>
+							<div class="px-0.5 space-y-1">
+								<h3 class="font-bold text-base leading-snug">{preset.name}</h3>
+								<p class="text-xs font-semibold text-primary-600-400">{preset.shortTag}</p>
+							</div>
+						</button>
+					{/each}
+				</div>
+			{:else}
+				<!-- Live Visual Custom Machine Configurator -->
 				<section class="card border border-primary-500/40 bg-surface-100-900/80 p-4 space-y-4">
-					<div class="flex items-center gap-2">
-						<Cpu class="h-4 w-4 text-primary-500" />
-						<h3 class="font-bold text-sm">Configure Your Machine</h3>
+					<div class="max-w-xs mx-auto">
+						<MachineVisual presetId="custom-machine" milkSystem={customMilkSystem} class="w-full h-auto rounded-xl" />
 					</div>
 
 					<label class="label space-y-1">
@@ -479,13 +547,13 @@
 						<input
 							type="text"
 							class="input bg-surface-50-950 border-surface-200-800 rounded-lg text-sm"
-							placeholder="e.g., Jura E8, Siemens EQ.6, Sage Oracle..."
+							placeholder="e.g., Sage Barista, Gaggia Magenta, Krups..."
 							bind:value={customMachineName}
 						/>
 					</label>
 
 					<div class="space-y-1.5">
-						<span class="label-text text-xs font-semibold block">Milk System Type</span>
+						<span class="label-text text-xs font-semibold block">Milk System</span>
 						<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
 							{#each (['dual-carafe', 'single-carafe', 'intake-tube'] as const) as sys (sys)}
 								<button
@@ -519,7 +587,7 @@
 							<div>
 								<Switch.Label class="text-xs font-semibold block">Draw direct from milk carton</Switch.Label>
 								<span class="text-[11px] text-surface-600-400">
-									No jug overflow cap — toggle to Milk Jug anytime on the Brew Bar
+									No jug overflow cap — toggle anytime on the Brew Bar
 								</span>
 							</div>
 							<Switch.Control class="w-10 h-5 shrink-0">
@@ -582,8 +650,8 @@
 			{/if}
 		</Steps.Content>
 
-		<Steps.Content index={2} class="step-panel space-y-6">
-			<!-- STEP 3: Profile & Appearance -->
+		<Steps.Content index={3} class="step-panel space-y-6">
+			<!-- STEP 4: Profile & Appearance -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Coffee class="h-3.5 w-3.5" />
@@ -672,8 +740,8 @@
 			</section>
 		</Steps.Content>
 
-		<Steps.Content index={3} class="step-panel space-y-6">
-			<!-- STEP 4: Pin Favorite Quick Pours & Default Size -->
+		<Steps.Content index={4} class="step-panel space-y-6">
+			<!-- STEP 5: Pin Favorite Quick Pours & Default Size -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Star class="h-3.5 w-3.5 fill-current" />
@@ -802,8 +870,8 @@
 			</div>
 		</Steps.Content>
 
-		<Steps.Content index={4} class="step-panel space-y-6">
-			<!-- STEP 5: Current Coffee Beans & Starting Grinder Dial -->
+		<Steps.Content index={5} class="step-panel space-y-6">
+			<!-- STEP 6: Current Coffee Beans & Starting Grinder Dial -->
 			<div class="space-y-2">
 				<span class="badge preset-tonal-primary text-xs font-bold gap-1">
 					<Gauge class="h-3.5 w-3.5" />

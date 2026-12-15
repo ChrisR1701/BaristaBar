@@ -4,6 +4,10 @@ import {
 	adaptMaintenanceTasksForMilkSystem,
 	createMachineProfileFromPreset,
 	DEFAULT_MACHINE_PRESET_ID,
+	getBrandForPreset,
+	getBrandMeta,
+	getPresetsForBrand,
+	MACHINE_BRANDS,
 	MACHINE_PRESETS
 } from '$lib/data/machines';
 
@@ -30,6 +34,30 @@ describe('coffee machine presets & profile helpers', () => {
 		expect(tube.machine.milkSystem).toBe('intake-tube');
 		expect(tube.machine.directFromCarton).toBe(true);
 		expect(tube.carafes.hot.maxMl).toBe(500);
+	});
+
+	it('groups presets cleanly by brand and resolves brand metadata for every preset', () => {
+		expect(MACHINE_BRANDS.length).toBeGreaterThanOrEqual(6);
+
+		// Every brand has at least one matching preset
+		for (const brand of MACHINE_BRANDS) {
+			const presets = getPresetsForBrand(brand.id);
+			expect(presets.length).toBeGreaterThan(0);
+			expect(getBrandMeta(brand.id).id).toBe(brand.id);
+		}
+
+		// Every preset maps back to a valid brand in MACHINE_BRANDS
+		const brandIds = new Set(MACHINE_BRANDS.map((b) => b.id));
+		for (const preset of MACHINE_PRESETS) {
+			expect(brandIds.has(preset.brandId)).toBe(true);
+			expect(getBrandForPreset(preset.id)).toBe(preset.brandId);
+		}
+
+		expect(getBrandForPreset('delonghi-magnifica-duo')).toBe('delonghi');
+		expect(getBrandForPreset('philips-lattego')).toBe('philips');
+		expect(getBrandForPreset('jura-e8-s8')).toBe('jura');
+		expect(getBrandForPreset('siemens-eq-series')).toBe('siemens-bosch');
+		expect(getBrandForPreset('custom-machine')).toBe('custom');
 	});
 
 	it('adapts milk care tasks cleanly when switching milk systems without losing non-milk tasks', () => {
