@@ -13,8 +13,12 @@ import type {
 import { DRINK_SIZES } from '$lib/types/domain';
 import { clampGrinderSetting } from '$lib/utils/grinder';
 
-export const STORAGE_KEY = 'baristabar:state:v1';
-const LEGACY_STORAGE_KEYS = ['delonghi-assistant:state:v1', 'cremalab:state:v1'] as const;
+export const STORAGE_KEY = 'baristapilot:state:v1';
+const LEGACY_STORAGE_KEYS = [
+	'baristabar:state:v1',
+	'delonghi-assistant:state:v1',
+	'cremalab:state:v1'
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);

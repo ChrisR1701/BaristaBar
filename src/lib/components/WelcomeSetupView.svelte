@@ -19,6 +19,7 @@
 		Sun,
 		Wrench
 	} from 'lucide-svelte';
+	import BaristaPilotLogo from '$lib/components/BaristaPilotLogo.svelte';
 	import BrandVisual from '$lib/components/BrandVisual.svelte';
 	import DrinkVisual from '$lib/components/DrinkVisual.svelte';
 	import MachineTemplateCreator, {
@@ -284,13 +285,11 @@
 	>
 		<div class="mx-auto w-full max-w-2xl px-4 py-3 flex items-center justify-between gap-3">
 			<div class="flex items-center gap-2.5">
-				<div
-					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl preset-filled-primary-500 shadow-sm"
-				>
-					<Coffee class="h-5 w-5" />
-				</div>
+				<BaristaPilotLogo class="h-9 w-9 shadow-sm" />
 				<div>
-					<span class="block font-bold text-base tracking-tight leading-tight">BaristaBar</span>
+					<span class="block font-extrabold text-base tracking-tight leading-tight">
+						Barista<span class="text-primary-600-400">Pilot</span>
+					</span>
 					<span class="text-[11px] text-surface-600-400">
 						Guided Setup · Step {Math.min(step + 1, setupSteps.length)} of {setupSteps.length} · {activeStepMeta.label}
 					</span>
@@ -350,7 +349,7 @@
 			class="step-panel data-[state=closed]:hidden flex-1 flex flex-col justify-center py-4 sm:py-8 space-y-8"
 		>
 			<div class="flex flex-col items-center text-center space-y-5">
-				<!-- Animated BaristaBar Logo Emblem -->
+				<!-- Animated BaristaPilot Captain Stripes Cup Emblem -->
 				<div class="relative flex items-center justify-center welcome-logo-enter">
 					<div
 						class="welcome-aura absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-primary-500/35 via-secondary-400/25 to-primary-600/30 blur-xl"
@@ -361,38 +360,59 @@
 					>
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
-							viewBox="0 0 64 64"
+							viewBox="0 0 48 48"
+							fill="none"
 							class="h-full w-full"
 							role="img"
-							aria-label="BaristaBar logo"
+							aria-label="BaristaPilot logo"
 						>
 							<defs>
-								<linearGradient id="welcome-brand-bg" x1="0" y1="0" x2="1" y2="1">
-									<stop offset="0%" stop-color="#2563eb" />
-									<stop offset="100%" stop-color="#0ea5e9" />
+								<linearGradient id="welcome-brand-bg" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+									<stop offset="0%" stop-color="#fbbf24" />
+									<stop offset="55%" stop-color="#f59e0b" />
+									<stop offset="100%" stop-color="#b45309" />
 								</linearGradient>
 								<linearGradient id="welcome-shine" x1="0" y1="0" x2="0" y2="1">
-									<stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+									<stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
 									<stop offset="55%" stop-color="#ffffff" stop-opacity="0" />
 								</linearGradient>
 							</defs>
-							<rect width="64" height="64" rx="16" fill="url(#welcome-brand-bg)" />
-							<rect width="64" height="32" rx="16" fill="url(#welcome-shine)" />
-							<g
-								transform="translate(10, 10) scale(1.8333)"
-								fill="none"
-								stroke="#f8fafc"
-								stroke-width="1.9"
+							<rect width="48" height="48" rx="12" fill="url(#welcome-brand-bg)" />
+							<rect width="48" height="24" rx="12" fill="url(#welcome-shine)" />
+							<!-- Animated Rising Steam -->
+							<path class="welcome-steam steam-1" d="M18.5 10.5 V13.5" stroke="#fef3c7" stroke-width="2.1" stroke-linecap="round" />
+							<path class="welcome-steam steam-2" d="M24 9.5 V13.5" stroke="#fef3c7" stroke-width="2.1" stroke-linecap="round" />
+							<!-- Hero Coffee Cup + Handle -->
+							<path
+								d="M10.5 17 H31.5 V29 A8.5 8.5 0 0 1 23 37.5 H19 A8.5 8.5 0 0 1 10.5 29 Z"
+								fill="#ffffff"
+								fill-opacity="0.14"
+								stroke="#ffffff"
+								stroke-width="2.35"
+								stroke-linejoin="round"
+							/>
+							<path
+								d="M31.5 20 H35.2 A4.5 4.5 0 0 1 35.2 29 H31.5"
+								stroke="#ffffff"
+								stroke-width="2.35"
+								stroke-linecap="round"
+							/>
+							<!-- Double Pilot Captain Chevrons -->
+							<path
+								d="M16 26.2 L21 21.8 L26 26.2"
+								stroke="#fef3c7"
+								stroke-width="2.25"
 								stroke-linecap="round"
 								stroke-linejoin="round"
-							>
-								<path class="welcome-steam steam-1" d="M6 2.5v2.2" />
-								<path class="welcome-steam steam-2" d="M10 1.8v2.6" />
-								<path class="welcome-steam steam-3" d="M14 2.5v2.2" />
-								<path
-									d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"
-								/>
-							</g>
+							/>
+							<path
+								d="M16 31.2 L21 26.8 L26 31.2"
+								stroke="#fef3c7"
+								stroke-width="2.25"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								opacity="0.9"
+							/>
 						</svg>
 					</div>
 				</div>
@@ -400,10 +420,10 @@
 				<div class="space-y-3 max-w-lg welcome-fade-up" style="animation-delay: 120ms;">
 					<span class="badge preset-tonal-primary text-xs font-bold gap-1.5 px-3 py-1">
 						<Sparkles class="h-3.5 w-3.5" />
-						Home Espresso Companion
+						Home Espresso Co-Pilot
 					</span>
 					<h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-						Welcome to BaristaBar
+						Welcome to Barista<span class="text-primary-600-400">Pilot</span>
 					</h1>
 					<p class="text-sm sm:text-base text-surface-600-400 leading-relaxed">
 						Pour the exact milk you need, dial in your grinder for every bag of beans, and stay ahead of machine care — tailored to your espresso machine.
@@ -1071,10 +1091,6 @@
 
 	.steam-2 {
 		animation-delay: 0.45s;
-	}
-
-	.steam-3 {
-		animation-delay: 0.9s;
 	}
 
 	:global(.step-panel[data-state='open']) {

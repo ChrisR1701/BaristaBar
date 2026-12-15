@@ -14,6 +14,7 @@
 		Sun,
 		Wrench
 	} from 'lucide-svelte';
+	import BaristaPilotLogo from '$lib/components/BaristaPilotLogo.svelte';
 	import ProfileIcon from '$lib/components/ProfileIcon.svelte';
 	import WelcomeSetupView from '$lib/components/WelcomeSetupView.svelte';
 	import { appStore, toaster } from '$lib/stores/appState.svelte';
@@ -47,7 +48,7 @@
 		const choice = await installPrompt.userChoice;
 		if (choice.outcome === 'accepted') {
 			installPrompt = null;
-			appStore.notify('App installed', 'BaristaBar is now ready on your home screen.', 'success');
+			appStore.notify('App installed', 'BaristaPilot is now ready on your home screen.', 'success');
 		}
 	}
 
@@ -71,13 +72,11 @@
 			class="mx-auto w-full max-w-7xl px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0"
 		>
 			<AppBar.Lead class="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink">
-				<div
-					class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl preset-filled-primary-500 shadow-sm"
-				>
-					<Coffee class="h-5 w-5" />
-				</div>
+				<BaristaPilotLogo class="h-9 w-9 sm:h-10 sm:w-10 shadow-sm" />
 				<div class="min-w-0">
-					<span class="block font-bold text-base sm:text-lg tracking-tight truncate">BaristaBar</span>
+					<span class="block font-extrabold text-base sm:text-lg tracking-tight truncate">
+						Barista<span class="text-primary-600-400">Pilot</span>
+					</span>
 					<p class="text-xs text-surface-600-400 truncate hidden sm:block">
 						{appStore.state.machine.brand === 'Custom' || appStore.state.machine.brand === 'Universal'
 							? appStore.state.machine.name

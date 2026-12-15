@@ -345,7 +345,7 @@ export function createMachineProfileFromPreset(
 export function exportMachineTemplateJson(template: CustomMachineTemplate): string {
 	return JSON.stringify(
 		{
-			baristaBarTemplateVersion: 1,
+			baristaPilotTemplateVersion: 1,
 			template
 		},
 		null,

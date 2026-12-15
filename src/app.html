@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="wintry" class="dark">
+<html lang="en" data-theme="baristapilot" class="dark">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="theme-color" content="#111827" />
+		<meta name="theme-color" content="#0b1120" />
 		<meta
 			name="description"
-			content="BaristaBar — Milk carafe calculator, calibration wizard, and care assistant for espresso machines with Hot & Cool milk carafes."
+			content="BaristaPilot — Milk carafe calculator, grinder dial-in guide, calibration wizard, and care assistant for espresso machines."
 		/>
 		<link rel="icon" href="%sveltekit.assets%/icons/icon.svg" type="image/svg+xml" />
 		<link rel="icon" href="%sveltekit.assets%/icons/icon-192.png" type="image/png" sizes="192x192" />
@@ -14,11 +14,12 @@
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<meta name="apple-mobile-web-app-title" content="BaristaBar" />
-		<title>BaristaBar — Milk Carafe &amp; Brew Assistant</title>
+		<meta name="apple-mobile-web-app-title" content="BaristaPilot" />
+		<title>BaristaPilot — Milk Carafe &amp; Brew Co-Pilot</title>
 		<script>
 			try {
 				const raw =
+					localStorage.getItem('baristapilot:state:v1') ??
 					localStorage.getItem('baristabar:state:v1') ??
 					localStorage.getItem('delonghi-assistant:state:v1') ??
 					localStorage.getItem('cremalab:state:v1');

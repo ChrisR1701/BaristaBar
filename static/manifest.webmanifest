@@ -1,12 +1,12 @@
 {
-	"name": "BaristaBar — Milk Carafe Assistant",
-	"short_name": "BaristaBar",
-	"description": "Hot & Cool carafe milk calculator, calibration wizard, and espresso machine care tracker.",
+	"name": "BaristaPilot — Coffee & Carafe Co-Pilot",
+	"short_name": "BaristaPilot",
+	"description": "Carafe milk calculator, grinder dial-in helper, calibration wizard, and espresso machine care tracker.",
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",
-	"background_color": "#111827",
-	"theme_color": "#111827",
+	"background_color": "#0b1120",
+	"theme_color": "#0b1120",
 	"icons": [
 		{
 			"src": "icons/icon-192.png",
