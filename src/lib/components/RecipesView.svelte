@@ -12,12 +12,14 @@
 		Trash2
 	} from 'lucide-svelte';
 	import DrinkEditorDialog from '$lib/components/DrinkEditorDialog.svelte';
+	import DrinkVisual from '$lib/components/DrinkVisual.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
 		DRINK_SIZES,
 		FROTH_LABELS,
 		type CarafeId,
-		type DrinkRecipe
+		type DrinkRecipe,
+		type DrinkSize
 	} from '$lib/types/domain';
 	import { formatLineAmount } from '$lib/utils/carafe';
 	import { formatVolume } from '$lib/utils/units';
@@ -25,6 +27,7 @@
 	let filter = $state<'all' | CarafeId>('all');
 	let editorOpen = $state(false);
 	let editingDrink = $state<DrinkRecipe | null>(null);
+	let hoveredSizes = $state<Record<string, DrinkSize | undefined>>({});
 
 	const unit = $derived(appStore.state.settings.unit);
 	const displayMode = $derived(appStore.state.settings.displayMode);
@@ -119,43 +122,52 @@
 		{#each drinks as drink (drink.id)}
 			{@const isHot = drink.carafe === 'hot'}
 			{@const useLinesForDrink = canUseLines(drink.carafe)}
+			{@const previewSize = hoveredSizes[drink.id] ?? drink.defaultSize}
 			<article class="card border border-surface-200-800 bg-surface-100-900/75 p-4 space-y-3.5">
 				<div class="flex items-start justify-between gap-3">
-					<div class="space-y-1">
-						<div class="flex items-center gap-2 flex-wrap">
-							<h3 class="font-bold text-base">{drink.name}</h3>
-							{#if isDualCarafe}
-								<span
-									class="badge text-[10px] font-semibold gap-1 {isHot
-										? 'preset-tonal-primary'
-										: 'preset-tonal-secondary'}"
-								>
-									{#if isHot}
-										<Flame class="h-3 w-3" />
-										Hot Carafe
-									{:else}
-										<Snowflake class="h-3 w-3" />
-										Cool Carafe
-									{/if}
-								</span>
-							{/if}
-							{#if drink.isCustom}
-								<span class="badge preset-tonal-tertiary text-[10px]">Custom</span>
-							{/if}
+					<div class="flex items-start gap-3 min-w-0">
+						<div
+							class="rounded-xl bg-surface-200-800/45 border border-surface-200-800/70 p-1.5 flex items-center justify-center shrink-0"
+						>
+							<DrinkVisual {drink} size={previewSize} class="w-16 h-16 sm:w-18 sm:h-18" />
 						</div>
 
-						<div class="flex items-center gap-2.5 flex-wrap text-xs text-surface-600-400">
-							<span>Froth: <strong>{FROTH_LABELS[drink.frothLevel]}</strong></span>
-							<span class="inline-flex items-center gap-0.5" title="Aroma intensity">
-								<Coffee class="h-3 w-3 text-primary-500" />
-								{drink.aromaLevel}/5
-							</span>
-							{#if drink.iceGrams}
-								<span>Ice: {drink.iceGrams} g</span>
-							{/if}
-							{#if drink.recommendedMugMl}
-								<span>Cup: {drink.recommendedMugMl} ml</span>
-							{/if}
+						<div class="space-y-1 min-w-0">
+							<div class="flex items-center gap-2 flex-wrap">
+								<h3 class="font-bold text-base">{drink.name}</h3>
+								{#if isDualCarafe}
+									<span
+										class="badge text-[10px] font-semibold gap-1 {isHot
+											? 'preset-tonal-primary'
+											: 'preset-tonal-secondary'}"
+									>
+										{#if isHot}
+											<Flame class="h-3 w-3" />
+											Hot Carafe
+										{:else}
+											<Snowflake class="h-3 w-3" />
+											Cool Carafe
+										{/if}
+									</span>
+								{/if}
+								{#if drink.isCustom}
+									<span class="badge preset-tonal-tertiary text-[10px]">Custom</span>
+								{/if}
+							</div>
+
+							<div class="flex items-center gap-2.5 flex-wrap text-xs text-surface-600-400">
+								<span>Froth: <strong>{FROTH_LABELS[drink.frothLevel]}</strong></span>
+								<span class="inline-flex items-center gap-0.5" title="Aroma intensity">
+									<Coffee class="h-3 w-3 text-primary-500" />
+									{drink.aromaLevel}/5
+								</span>
+								{#if drink.iceGrams}
+									<span>Ice: {drink.iceGrams} g</span>
+								{/if}
+								{#if drink.recommendedMugMl}
+									<span>Cup: {drink.recommendedMugMl} ml</span>
+								{/if}
+							</div>
 						</div>
 					</div>
 
@@ -202,6 +214,10 @@
 								? 'border-primary-500/50 bg-surface-200-800/60'
 								: 'border-surface-200-800 bg-surface-50-950/50'}"
 							onclick={() => appStore.openCalibrationFor(drink.id, sz)}
+							onmouseenter={() => (hoveredSizes = { ...hoveredSizes, [drink.id]: sz })}
+							onmouseleave={() => (hoveredSizes = { ...hoveredSizes, [drink.id]: undefined })}
+							onfocus={() => (hoveredSizes = { ...hoveredSizes, [drink.id]: sz })}
+							onblur={() => (hoveredSizes = { ...hoveredSizes, [drink.id]: undefined })}
 							title="Click to calibrate {drink.name} ({sz})"
 						>
 							<div class="flex items-center justify-between text-[11px]">

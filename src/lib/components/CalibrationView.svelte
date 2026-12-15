@@ -11,6 +11,7 @@
 		Scale,
 		Snowflake
 	} from 'lucide-svelte';
+	import DrinkVisual from '$lib/components/DrinkVisual.svelte';
 	import GrinderDialInView from '$lib/components/GrinderDialInView.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
@@ -237,17 +238,24 @@
 
 			{#if selectedDrink && currentEntry}
 				<div
-					class="rounded-xl bg-surface-200-800/50 border border-surface-300-700/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+					class="rounded-xl bg-surface-200-800/50 border border-surface-300-700/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
 				>
-					<div class="flex items-center gap-2">
-						{#if !isDualCarafe || selectedDrink.carafe === 'hot'}
-							<Flame class="h-4 w-4 text-primary-500" />
-						{:else}
-							<Snowflake class="h-4 w-4 text-secondary-500" />
-						{/if}
-						<span>
-							Current stored value for <strong>{selectedDrink.name} ({selectedSize})</strong>:
-						</span>
+					<div class="flex items-center gap-3 min-w-0">
+						<div
+							class="rounded-lg bg-surface-100-900/75 border border-surface-300-700/50 p-1 flex items-center justify-center shrink-0"
+						>
+							<DrinkVisual drink={selectedDrink} size={selectedSize} class="w-14 h-14 sm:w-16 sm:h-16" />
+						</div>
+						<div class="flex items-center gap-2 min-w-0">
+							{#if !isDualCarafe || selectedDrink.carafe === 'hot'}
+								<Flame class="h-4 w-4 text-primary-500 shrink-0" />
+							{:else}
+								<Snowflake class="h-4 w-4 text-secondary-500 shrink-0" />
+							{/if}
+							<span>
+								Current stored value for <strong>{selectedDrink.name} ({selectedSize})</strong>:
+							</span>
+						</div>
 					</div>
 					<div class="flex items-center gap-2">
 						<span class="font-bold text-sm tabular-nums">

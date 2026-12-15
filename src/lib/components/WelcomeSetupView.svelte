@@ -20,6 +20,7 @@
 		Wrench
 	} from 'lucide-svelte';
 	import BrandVisual from '$lib/components/BrandVisual.svelte';
+	import DrinkVisual from '$lib/components/DrinkVisual.svelte';
 	import MachineTemplateCreator, {
 		type MachineTemplateDraft
 	} from '$lib/components/MachineTemplateCreator.svelte';
@@ -784,33 +785,40 @@
 					>
 						<button
 							type="button"
-							class="w-full flex items-start justify-between gap-2 text-left cursor-pointer"
+							class="w-full flex items-center justify-between gap-2.5 text-left cursor-pointer"
 							onclick={() => toggleDrinkFavorite(drink.id)}
 						>
-							<div class="min-w-0">
-								<div class="flex items-center gap-1.5 flex-wrap">
-									<span class="font-bold text-sm">{drink.name}</span>
-									{#if activeMilkSystem === 'dual-carafe'}
-										<span
-											class="badge text-[10px] font-semibold gap-0.5 {drink.carafe === 'hot'
-												? 'preset-tonal-primary'
-												: 'preset-tonal-secondary'}"
-										>
-											{#if drink.carafe === 'hot'}
-												<Flame class="h-2.5 w-2.5" />
-												Hot
-											{:else}
-												<Snowflake class="h-2.5 w-2.5" />
-												Cool
-											{/if}
-										</span>
-									{/if}
+							<div class="flex items-center gap-2.5 min-w-0">
+								<div
+									class="rounded-lg bg-surface-200-800/45 border border-surface-200-800/70 p-1 flex items-center justify-center shrink-0"
+								>
+									<DrinkVisual {drink} size={displaySize} showSizeTags={false} class="w-12 h-12 sm:w-14 sm:h-14" />
 								</div>
-								<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
-									Size {displaySize} · {activeUseLines
-										? formatLineAmount(drink.sizes[displaySize].ml, activeCarafes[drink.carafe])
-										: `~${formatVolume(drink.sizes[displaySize].ml, unit)}`} milk
-								</p>
+								<div class="min-w-0">
+									<div class="flex items-center gap-1.5 flex-wrap">
+										<span class="font-bold text-sm">{drink.name}</span>
+										{#if activeMilkSystem === 'dual-carafe'}
+											<span
+												class="badge text-[10px] font-semibold gap-0.5 {drink.carafe === 'hot'
+													? 'preset-tonal-primary'
+													: 'preset-tonal-secondary'}"
+											>
+												{#if drink.carafe === 'hot'}
+													<Flame class="h-2.5 w-2.5" />
+													Hot
+												{:else}
+													<Snowflake class="h-2.5 w-2.5" />
+													Cool
+												{/if}
+											</span>
+										{/if}
+									</div>
+									<p class="text-[11px] text-surface-600-400 tabular-nums mt-0.5">
+										Size {displaySize} · {activeUseLines
+											? formatLineAmount(drink.sizes[displaySize].ml, activeCarafes[drink.carafe])
+											: `~${formatVolume(drink.sizes[displaySize].ml, unit)}`} milk
+									</p>
+								</div>
 							</div>
 
 							<span

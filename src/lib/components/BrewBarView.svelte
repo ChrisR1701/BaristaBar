@@ -14,6 +14,7 @@
 		Trash2
 	} from 'lucide-svelte';
 	import CarafeGauge from '$lib/components/CarafeGauge.svelte';
+	import DrinkVisual from '$lib/components/DrinkVisual.svelte';
 	import ProfileIcon from '$lib/components/ProfileIcon.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
@@ -186,28 +187,60 @@
 					class="card border border-surface-200-800 bg-surface-100-900/75 p-4 flex flex-col justify-between gap-3.5 hover:border-surface-400-600 transition-colors"
 				>
 					<!-- Top row -->
-					<div class="space-y-2">
-						<div class="flex items-start justify-between gap-2">
-							<div class="min-w-0">
-								<div class="flex items-center gap-1.5 flex-wrap">
-									<h3 class="font-bold text-base leading-snug truncate">{drink.name}</h3>
-									{#if isDualCarafe}
-										<span
-											class="badge text-[10px] font-semibold gap-1 {drink.carafe === 'hot'
-												? 'preset-tonal-primary'
-												: 'preset-tonal-secondary'}"
+					<div class="space-y-2.5">
+						<div class="flex items-start gap-3">
+							<div
+								class="rounded-xl bg-surface-200-800/45 border border-surface-200-800/70 p-1.5 flex items-center justify-center shrink-0"
+							>
+								<DrinkVisual {drink} {size} class="w-16 h-16 sm:w-20 sm:h-20" />
+							</div>
+
+							<div class="min-w-0 flex-1 space-y-1.5">
+								<div class="flex items-start justify-between gap-1.5">
+									<div class="flex items-center gap-1.5 flex-wrap min-w-0">
+										<h3 class="font-bold text-base leading-snug">{drink.name}</h3>
+										{#if isDualCarafe}
+											<span
+												class="badge text-[10px] font-semibold gap-1 {drink.carafe === 'hot'
+													? 'preset-tonal-primary'
+													: 'preset-tonal-secondary'}"
+											>
+												{#if drink.carafe === 'hot'}
+													<Flame class="h-3 w-3" />
+													Hot
+												{:else}
+													<Snowflake class="h-3 w-3" />
+													Cool
+												{/if}
+											</span>
+										{/if}
+									</div>
+
+									<div class="flex items-center gap-1 shrink-0">
+										<button
+											type="button"
+											class="btn-icon btn-icon-xs preset-tonal-surface"
+											onclick={() => appStore.toggleFavorite(drink.id, size)}
+											title={isFav ? 'Remove from profile quick pours' : 'Pin to profile quick pours'}
+											aria-label="Toggle favorite"
 										>
-											{#if drink.carafe === 'hot'}
-												<Flame class="h-3 w-3" />
-												Hot
-											{:else}
-												<Snowflake class="h-3 w-3" />
-												Cool
-											{/if}
-										</span>
-									{/if}
+											<Star
+												class="h-3.5 w-3.5 {isFav ? 'text-primary-500 fill-primary-500' : 'text-surface-500'}"
+											/>
+										</button>
+										<button
+											type="button"
+											class="btn-icon btn-icon-xs preset-tonal-surface"
+											onclick={() => appStore.openCalibrationFor(drink.id, size)}
+											title="Calibrate this drink & size"
+											aria-label="Calibrate {drink.name} {size}"
+										>
+											<Scale class="h-3.5 w-3.5 text-surface-600-400" />
+										</button>
+									</div>
 								</div>
-								<div class="flex items-center gap-1.5 mt-1 flex-wrap text-[11px] text-surface-600-400">
+
+								<div class="flex items-center gap-1.5 flex-wrap text-[11px] text-surface-600-400">
 									{#if !isIntakeTube}
 										<span class="badge preset-tonal-surface text-[10px] font-bold px-1.5 py-0">
 											Dial {FROTH_DIAL_CODES[drink.frothLevel]}
@@ -221,29 +254,6 @@
 										<span>· {drink.recommendedMugMl} ml</span>
 									{/if}
 								</div>
-							</div>
-
-							<div class="flex items-center gap-1 shrink-0">
-								<button
-									type="button"
-									class="btn-icon btn-icon-xs preset-tonal-surface"
-									onclick={() => appStore.toggleFavorite(drink.id, size)}
-									title={isFav ? 'Remove from profile quick pours' : 'Pin to profile quick pours'}
-									aria-label="Toggle favorite"
-								>
-									<Star
-										class="h-3.5 w-3.5 {isFav ? 'text-primary-500 fill-primary-500' : 'text-surface-500'}"
-									/>
-								</button>
-								<button
-									type="button"
-									class="btn-icon btn-icon-xs preset-tonal-surface"
-									onclick={() => appStore.openCalibrationFor(drink.id, size)}
-									title="Calibrate this drink & size"
-									aria-label="Calibrate {drink.name} {size}"
-								>
-									<Scale class="h-3.5 w-3.5 text-surface-600-400" />
-								</button>
 							</div>
 						</div>
 
