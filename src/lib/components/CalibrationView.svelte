@@ -124,7 +124,7 @@
 		<div>
 			<h2 class="text-xl font-bold tracking-tight">Milk Calibration Wizard</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
-				Measure one brew on your Magnifica Duo and let Delonghi Assistant dial in exact milk usage automatically.
+				Measure one brew on your espresso machine and let BaristaBar dial in exact milk usage automatically.
 			</p>
 		</div>
 

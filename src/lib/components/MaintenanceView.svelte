@@ -80,7 +80,7 @@
 	<!-- Header -->
 	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 		<div>
-			<h2 class="text-xl font-bold tracking-tight">Magnifica Duo Care &amp; Maintenance</h2>
+			<h2 class="text-xl font-bold tracking-tight">Machine Care &amp; Maintenance</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
 				Track Hot &amp; Cool carafe washes, brew unit rinses, filter swaps, and descaling cycles.
 			</p>
@@ -232,14 +232,14 @@
 		{/each}
 	</div>
 
-	<!-- Official Magnifica Duo Manual Quick Reference -->
+	<!-- Barista Quick Reference -->
 	<section class="card border border-surface-200-800 bg-surface-100-900/75 p-4 sm:p-5 space-y-3">
 		<div class="flex items-center gap-2">
 			<BookOpen class="h-4.5 w-4.5 text-primary-500" />
 			<div>
-				<h3 class="font-bold text-base leading-tight">Magnifica Duo (ECAM33X.8Y) Quick Reference</h3>
+				<h3 class="font-bold text-base leading-tight">Barista Quick Reference</h3>
 				<p class="text-xs text-surface-600-400">
-					Key rules and tables from your official De’Longhi manual.
+					Milk compatibility, carafe care, grinder tips, and standard brew volumes.
 				</p>
 			</div>
 		</div>
@@ -250,14 +250,14 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Milk Compatibility — Hot Carafe vs. Cool Carafe (pp. 33 &amp; 36)</span>
+					<span>Milk Compatibility — Hot Carafe vs. Cool Carafe</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
 				</Accordion.ItemTrigger>
 				<Accordion.ItemContent class="pb-3.5 space-y-2.5">
 					<p class="text-xs text-surface-600-400">
-						Always start with fridge-cold milk (<strong>~5°C</strong>). For plant-based drinks, De’Longhi recommends <strong>Barista</strong> editions.
+						Always start with fridge-cold milk (<strong>~5°C</strong>). For plant-based drinks, <strong>Barista</strong> editions froth best.
 					</p>
 					<div class="overflow-x-auto rounded-xl border border-surface-200-800">
 						<table class="w-full text-left text-xs">
@@ -310,7 +310,7 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Carafe Storage, CLEAN Cycle &amp; Dishwasher Rules (pp. 45–47)</span>
+					<span>Carafe Storage, CLEAN Cycle &amp; Dishwasher Rules</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
@@ -331,7 +331,7 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Grinder (1–7), 3 Machine Profiles &amp; “My” Function (pp. 24, 27, 42)</span>
+					<span>Grinder (1–7), Profiles &amp; Custom Volumes</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
@@ -339,8 +339,8 @@
 				<Accordion.ItemContent class="pb-3.5 text-xs text-surface-700-300 space-y-1.5 leading-relaxed">
 					<ul class="list-disc pl-5 space-y-1">
 						<li><strong>Grinder Dial (1 = finest, 7 = coarsest):</strong> ONLY turn the dial while the grinder is actively running. Move <strong>1 click at a time</strong> and brew <strong>3 coffees</strong> to evaluate before adjusting again.</li>
-						<li><strong>3 Built-in Profiles:</strong> Magnifica Duo stores 3 colour-coded profiles (Teal, Coral, Lavender) — mirror them in Delonghi Assistant Settings if multiple people share the machine.</li>
-						<li><strong>“My” Beverage Customisation:</strong> Custom volume saving via the <em>My</em> function works on <strong>Hot Drinks only</strong> (not Cold/Iced drinks).</li>
+						<li><strong>Multiple Profiles:</strong> Mirror your machine’s user profiles in BaristaBar Settings if multiple people share the machine.</li>
+						<li><strong>Custom Brew Volumes:</strong> Note that saved custom volume presets typically apply to hot milk and black coffee drinks.</li>
 						<li><strong>Capacities:</strong> Water tank <strong>1.9 L</strong> · Bean hopper <strong>250 g</strong> · Pre-ground funnel: 1 level scoop max (never add when machine is off).</li>
 					</ul>
 				</Accordion.ItemContent>
@@ -351,7 +351,7 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Black Coffee &amp; Hot Water Default Volumes (p. 42)</span>
+					<span>Black Coffee &amp; Hot Water Default Volumes</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>

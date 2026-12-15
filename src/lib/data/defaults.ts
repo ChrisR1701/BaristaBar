@@ -54,7 +54,7 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			frothLevel: 'dense',
 			aromaLevel: 3,
 			recommendedMugMl: 240,
-			notes: 'Direct button on Magnifica Duo. Dial at MAX (thick froth). Use fridge-cold ~5°C milk.',
+			notes: 'Classic cappuccino. Dial at MAX (thick froth). Use fridge-cold ~5°C milk.',
 			isCustom: false
 		},
 		{
@@ -247,17 +247,17 @@ export function createDefaultMaintenanceTasks(nowIso = new Date().toISOString())
 			intervalDays: 60,
 			brewsSinceLast: 0,
 			lastCompletedAt: nowIso,
-			notes: 'Replace De’Longhi water softener filter every 2 months (60 days) of normal use, or after 3 weeks (21 days) if the machine is left unused.'
+			notes: 'Replace water softener filter every 2 months (60 days) of normal use, or after 3 weeks (21 days) if the machine is left unused.'
 		},
 		{
 			id: 'descale-cycle',
-			name: 'Descaling Cycle (EcoDecalk)',
+			name: 'Descaling Cycle',
 			category: 'descale',
 			intervalDays: 90,
 			intervalBrews: 200,
 			brewsSinceLast: 0,
 			lastCompletedAt: nowIso,
-			notes: '~25 min guided cycle when prompted. Pour 100 ml De’Longhi EcoDecalk to Level A + 1 L water to Level B, and place a 2 L container under spouts.'
+			notes: '~25 min guided cycle when prompted. Add 100 ml descaling solution to Level A + 1 L water to Level B, and place a 2 L container under spouts.'
 		}
 	];
 }

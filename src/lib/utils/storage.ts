@@ -2,8 +2,8 @@ import { createDefaultState } from '$lib/data/defaults';
 import type { AppState, CarafeConfig, DrinkRecipe, DrinkSize } from '$lib/types/domain';
 import { DRINK_SIZES } from '$lib/types/domain';
 
-export const STORAGE_KEY = 'delonghi-assistant:state:v1';
-const LEGACY_STORAGE_KEY = 'cremalab:state:v1';
+export const STORAGE_KEY = 'baristabar:state:v1';
+const LEGACY_STORAGE_KEYS = ['delonghi-assistant:state:v1', 'cremalab:state:v1'] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -112,7 +112,7 @@ export function validateAppState(candidate: unknown): {
 		return next;
 	};
 
-	// Seamlessly upgrade untouched legacy defaults to official Magnifica Duo (ECAM33X.8Y) manual specs
+	// Seamlessly upgrade untouched legacy defaults to current carafe & care specs
 	const upgradeDrinksToManual = (drinks: DrinkRecipe[]): DrinkRecipe[] => {
 		const upgraded = drinks.map((d) => {
 			if ((d.id === 'flat-white' || d.id === 'iced-flat-white') && d.frothLevel === 'light' && !d.isCustom) {
@@ -159,6 +159,10 @@ export function validateAppState(candidate: unknown): {
 				if (task.name === 'LatteCrema Hot Carafe Thorough Clean') {
 					return { ...task, name: def.name };
 				}
+			}
+			if (task.id === 'descale-cycle' && task.name === 'Descaling Cycle (EcoDecalk)') {
+				const def = fallbackById.get('descale-cycle')!;
+				return { ...task, name: def.name, notes: def.notes };
 			}
 			return task;
 		});
@@ -230,7 +234,9 @@ export function loadAppState(): AppState {
 	}
 	try {
 		const raw =
-			window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
+			window.localStorage.getItem(STORAGE_KEY) ??
+			LEGACY_STORAGE_KEYS.map((k) => window.localStorage.getItem(k)).find((v) => v !== null) ??
+			null;
 		if (!raw) return createDefaultState();
 		const parsed = JSON.parse(raw);
 		const validated = validateAppState(parsed);

@@ -6,15 +6,16 @@
 		<meta name="theme-color" content="#111827" />
 		<meta
 			name="description"
-			content="Delonghi Assistant — Milk carafe calculator, calibration wizard, and care assistant for the De'Longhi Magnifica Duo Hot & Cool carafe system."
+			content="BaristaBar — Milk carafe calculator, calibration wizard, and care assistant for espresso machines with Hot & Cool milk carafes."
 		/>
 		<link rel="icon" href="%sveltekit.assets%/icons/icon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/icon.svg" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
-		<title>Delonghi Assistant — Magnifica Duo</title>
+		<title>BaristaBar — Milk Carafe &amp; Brew Assistant</title>
 		<script>
 			try {
 				const raw =
+					localStorage.getItem('baristabar:state:v1') ??
 					localStorage.getItem('delonghi-assistant:state:v1') ??
 					localStorage.getItem('cremalab:state:v1');
 				if (raw) {

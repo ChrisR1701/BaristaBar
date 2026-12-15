@@ -14,7 +14,7 @@ export interface BlackCoffeeSpec {
 }
 
 /**
- * Official De'Longhi Magnifica Duo (ECAM33X.8Y) milk compatibility chart (Manual pp. 33, 36, 72).
+ * Milk compatibility reference for Hot vs. Cool automatic milk carafes.
  */
 export const MILK_COMPATIBILITY_TABLE: readonly MilkCompatibilityRow[] = [
 	{
@@ -62,7 +62,7 @@ export const MILK_COMPATIBILITY_TABLE: readonly MilkCompatibilityRow[] = [
 ] as const;
 
 /**
- * Official De'Longhi Magnifica Duo non-milk beverage volumes (Manual p. 42).
+ * Standard non-milk beverage volumes and typical programmable ranges.
  */
 export const BLACK_COFFEE_SPECS: readonly BlackCoffeeSpec[] = [
 	{ name: 'Espresso', defaultMl: 40, rangeMl: '20 – 180 ml', notes: 'Single shot; programmable via My' },

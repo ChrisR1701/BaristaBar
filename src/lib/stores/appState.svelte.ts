@@ -204,7 +204,7 @@ class AppStore {
 		const validIds = new Set(defaults.map((d) => d.id));
 		this.state.queue = this.state.queue.filter((q) => validIds.has(q.drinkId));
 		this.persist();
-		this.notify('Catalog restored', 'Reset to default Magnifica Duo milk drinks.', 'info');
+		this.notify('Catalog restored', 'Reset to default milk drinks.', 'info');
 	}
 
 	// --- Calibration ---
@@ -408,7 +408,7 @@ class AppStore {
 		this.state = createDefaultState();
 		this.applyThemeToDocument(this.state.settings.themeMode);
 		this.persist();
-		this.notify('Factory reset complete', 'Restored default Magnifica Duo settings.', 'info');
+		this.notify('Factory reset complete', 'Restored default BaristaBar settings.', 'info');
 	}
 }
 

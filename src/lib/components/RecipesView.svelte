@@ -48,7 +48,7 @@
 		<div>
 			<h2 class="text-xl font-bold tracking-tight">Drink Recipes &amp; Milk Matrix</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
-				Edit S / M / L / XL milk usage, froth dial presets, ice notes, or add custom Magnifica Duo recipes.
+				Edit S / M / L / XL milk usage, froth dial presets, ice notes, or add custom recipes.
 			</p>
 		</div>
 

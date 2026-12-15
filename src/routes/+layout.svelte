@@ -36,7 +36,7 @@
 		const choice = await installPrompt.userChoice;
 		if (choice.outcome === 'accepted') {
 			installPrompt = null;
-			appStore.notify('App installed', 'Delonghi Assistant is now ready on your home screen.', 'success');
+			appStore.notify('App installed', 'BaristaBar is now ready on your home screen.', 'success');
 		}
 	}
 </script>
@@ -54,10 +54,7 @@
 				</div>
 				<div class="min-w-0">
 					<div class="flex items-center gap-2">
-						<span class="font-bold text-base sm:text-lg tracking-tight truncate">Delonghi Assistant</span>
-						<span class="badge preset-tonal-primary text-[11px] font-semibold hidden sm:inline-flex">
-							Magnifica Duo
-						</span>
+						<span class="font-bold text-base sm:text-lg tracking-tight truncate">BaristaBar</span>
 					</div>
 					<p class="text-xs text-surface-600-400 truncate hidden xs:block sm:block">
 						Hot &amp; Cool Carafe Assistant

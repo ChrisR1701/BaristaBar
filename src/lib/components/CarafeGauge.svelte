@@ -546,7 +546,7 @@
 		</div>
 	</div>
 
-	<!-- Official Magnifica Duo Milk & Storage Tip -->
+	<!-- Milk & Storage Tip -->
 	<div
 		class="mt-3.5 pt-2.5 border-t border-surface-200-800/70 flex items-start gap-2 text-[11px] text-surface-600-400 leading-snug"
 	>

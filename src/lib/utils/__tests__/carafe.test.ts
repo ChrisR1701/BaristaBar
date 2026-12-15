@@ -88,7 +88,7 @@ describe('carafe calculation engine', () => {
 		expect(summary.hot.batches[1].rawMl).toBe(120);
 	});
 
-	it('converts accurately between ml and DeLonghi 1–5/MAX carafe lines', () => {
+	it('converts accurately between ml and 1–5/MAX carafe lines', () => {
 		expect(mlToCarafeLine(50, carafes.hot)).toBe(1);
 		expect(mlToCarafeLine(125, carafes.hot)).toBe(2.5);
 		expect(mlToCarafeLine(300, carafes.hot)).toBe(6);

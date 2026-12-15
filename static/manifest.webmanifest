@@ -1,7 +1,7 @@
 {
-	"name": "Delonghi Assistant — Magnifica Duo",
-	"short_name": "Delonghi Assistant",
-	"description": "Hot & Cool carafe milk calculator, calibration wizard, and care tracker for the De'Longhi Magnifica Duo.",
+	"name": "BaristaBar — Milk Carafe Assistant",
+	"short_name": "BaristaBar",
+	"description": "Hot & Cool carafe milk calculator, calibration wizard, and espresso machine care tracker.",
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",

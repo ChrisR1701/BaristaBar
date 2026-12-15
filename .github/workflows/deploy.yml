@@ -1,4 +1,4 @@
-name: Deploy Delonghi Assistant to GitHub Pages
+name: Deploy BaristaBar to GitHub Pages
 
 on:
   push:
