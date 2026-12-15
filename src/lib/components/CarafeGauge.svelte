@@ -63,19 +63,23 @@
 		return Math.max(CHAMBER_TOP + 4, CHAMBER_BOTTOM - ratio * FILL_SPAN);
 	}
 
+	const CHAMBER_CLIP_BOTTOM = 278;
+
 	const liquidTopY = $derived(mlToY(plan.targetMl));
-	const liquidHeight = $derived(Math.max(0, CHAMBER_BOTTOM - liquidTopY));
+	const rawTopY = $derived(mlToY(plan.rawMl));
+	const liquidHeight = $derived(Math.max(0, CHAMBER_CLIP_BOTTOM - liquidTopY));
+	const bufferHeight = $derived(Math.max(0, rawTopY - liquidTopY));
 	const sortedNotches = $derived(getSortedNotches(plan.carafe));
 
 	// Build stacked segment rects from bottom upward
 	const stackedSegments = $derived.by(() => {
 		const maxMl = Math.max(1, plan.carafe.maxMl);
 		let cursorMl = 0;
-		return plan.segments.map((seg) => {
+		return plan.segments.map((seg, idx) => {
 			const startMl = cursorMl;
 			const endMl = Math.min(maxMl * 1.12, cursorMl + seg.ml);
 			cursorMl = endMl;
-			const yBottom = mlToY(startMl);
+			const yBottom = idx === 0 ? CHAMBER_CLIP_BOTTOM : mlToY(startMl);
 			const yTop = mlToY(endMl);
 			return {
 				...seg,
@@ -85,7 +89,7 @@
 		});
 	});
 
-	const segmentOpacities = [0.95, 0.82, 0.7, 0.88];
+	const segmentShades = [0, 0.1, 0.18, 0.06];
 </script>
 
 <div
@@ -185,6 +189,24 @@
 						<stop offset="0%" style="stop-color: var(--color-surface-500);" />
 						<stop offset="45%" style="stop-color: var(--color-surface-100);" />
 						<stop offset="100%" style="stop-color: var(--color-surface-600);" />
+					</linearGradient>
+					<linearGradient id="liquid-fill-{plan.carafe.id}" x1="0" y1="0" x2="0" y2="1">
+						<stop
+							offset="0%"
+							style="stop-color: {plan.status === 'overflow'
+								? 'var(--color-error-400)'
+								: isHot
+									? 'var(--color-primary-300)'
+									: 'var(--color-secondary-300)'};"
+						/>
+						<stop
+							offset="100%"
+							style="stop-color: {plan.status === 'overflow'
+								? 'var(--color-error-600)'
+								: isHot
+									? 'var(--color-primary-500)'
+									: 'var(--color-secondary-500)'};"
+						/>
 					</linearGradient>
 				</defs>
 
@@ -298,62 +320,86 @@
 				<!-- Clipped Liquid Fill -->
 				<g clip-path="url(#carafe-chamber-{plan.carafe.id})">
 					{#if plan.targetMl > 0}
-						<!-- Optional Safety Buffer Top Layer -->
-						{#if plan.bufferMl > 0}
+						<!-- Unified Continuous Liquid Body (drinks + optional buffer) -->
+						<rect
+							x="34"
+							y={liquidTopY}
+							width="104"
+							height={liquidHeight}
+							fill="url(#liquid-fill-{plan.carafe.id})"
+							fill-opacity="0.92"
+							class="transition-all duration-500 ease-out"
+						/>
+
+						<!-- Subtle Segment Shading & Dividers Only When Multiple Drinks Are Stacked -->
+						{#if stackedSegments.length > 1}
+							{#each stackedSegments as seg, idx (seg.id)}
+								{#if segmentShades[seg.colorIndex] > 0}
+									<rect
+										x="34"
+										y={seg.y}
+										width="104"
+										height={seg.height}
+										class="transition-all duration-500 ease-out"
+										style="fill: var(--color-surface-950); fill-opacity: {segmentShades[seg.colorIndex]};"
+									/>
+								{/if}
+								{#if idx < stackedSegments.length - 1 && seg.height > 10}
+									<line
+										x1="34"
+										y1={seg.y}
+										x2="138"
+										y2={seg.y}
+										style="stroke: var(--color-surface-50); stroke-opacity: 0.35;"
+										stroke-width="1"
+									/>
+								{/if}
+							{/each}
+						{/if}
+
+						<!-- Subtle Frosted Top Sheen for Optional +Buffer Layer -->
+						{#if plan.bufferMl > 0 && bufferHeight > 1}
 							<rect
 								x="34"
 								y={liquidTopY}
 								width="104"
-								height={liquidHeight}
+								height={bufferHeight}
 								class="transition-all duration-500 ease-out"
-								style="fill: {plan.status === 'overflow'
-									? 'var(--color-error-400)'
-									: isHot
-										? 'var(--color-primary-300)'
-										: 'var(--color-secondary-300)'}; fill-opacity: 0.45;"
+								style="fill: var(--color-surface-50); fill-opacity: 0.16;"
+							/>
+							<line
+								x1="36"
+								y1={rawTopY}
+								x2="136"
+								y2={rawTopY}
+								class="transition-all duration-500 ease-out"
+								style="stroke: var(--color-surface-50); stroke-opacity: 0.45;"
+								stroke-width="1"
+								stroke-dasharray="3 3"
 							/>
 						{/if}
 
-						<!-- Stacked Drink Segments -->
-						{#each stackedSegments as seg (seg.id)}
-							<rect
-								x="34"
-								y={seg.y}
-								width="104"
-								height={seg.height}
-								class="transition-all duration-500 ease-out"
-								style="fill: {plan.status === 'overflow'
-									? 'var(--color-error-500)'
-									: isHot
-										? 'var(--color-primary-400)'
-										: 'var(--color-secondary-400)'}; fill-opacity: {segmentOpacities[
-									seg.colorIndex
-								]};"
-							/>
-							{#if seg.height > 12}
-								<line
-									x1="34"
-									y1={seg.y}
-									x2="138"
-									y2={seg.y}
-									style="stroke: {isDark ? 'var(--color-surface-950)' : 'var(--color-surface-50)'}; stroke-opacity: 0.35;"
-									stroke-width="1"
-								/>
-							{/if}
-						{/each}
-
-						<!-- Creamy Meniscus Surface -->
+						<!-- Sleek Liquid Meniscus Highlight -->
 						<ellipse
 							cx="86"
 							cy={liquidTopY}
 							rx="52"
-							ry="3.5"
+							ry="1.8"
 							class="transition-all duration-500 ease-out"
 							style="fill: {plan.status === 'overflow'
-								? 'var(--color-error-200)'
+								? 'var(--color-error-100)'
 								: isHot
 									? 'var(--color-primary-100)'
-									: 'var(--color-secondary-100)'}; fill-opacity: 0.9;"
+									: 'var(--color-secondary-100)'}; fill-opacity: 0.65;"
+						/>
+						<line
+							x1="35"
+							y1={liquidTopY}
+							x2="137"
+							y2={liquidTopY}
+							class="transition-all duration-500 ease-out"
+							style="stroke: var(--color-surface-50); stroke-opacity: 0.55;"
+							stroke-width="1"
 						/>
 					{/if}
 				</g>
