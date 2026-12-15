@@ -130,8 +130,8 @@
 					class="btn-icon btn-icon-sm preset-tonal-surface border border-surface-200-800"
 					onclick={() => appStore.toggleThemeMode()}
 					title={appStore.state.settings.themeMode === 'dark'
-						? 'Switch to Light Crema theme'
-						: 'Switch to Dark Espresso theme'}
+						? 'Switch to Light mode'
+						: 'Switch to Dark mode'}
 					aria-label="Toggle color theme"
 				>
 					{#if appStore.state.settings.themeMode === 'dark'}

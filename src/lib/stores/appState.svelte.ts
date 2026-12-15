@@ -83,7 +83,7 @@ class AppStore {
 		});
 		const meta = document.querySelector('meta[name="theme-color"]');
 		if (meta) {
-			meta.setAttribute('content', mode === 'dark' ? '#14110f' : '#f7f4f0');
+			meta.setAttribute('content', mode === 'dark' ? '#111827' : '#ffffff');
 		}
 	}
 

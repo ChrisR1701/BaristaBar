@@ -340,11 +340,11 @@
 						<SegmentedControl.Control class="bg-surface-50-950 border border-surface-200-800 p-0.5 rounded-lg">
 							<SegmentedControl.Indicator class="preset-filled-primary-500 rounded-md" />
 							<SegmentedControl.Item value="dark" class="px-3 py-1 text-xs font-semibold cursor-pointer">
-								<SegmentedControl.ItemText>Dark Espresso</SegmentedControl.ItemText>
+								<SegmentedControl.ItemText>Wintry Dark</SegmentedControl.ItemText>
 								<SegmentedControl.ItemHiddenInput />
 							</SegmentedControl.Item>
 							<SegmentedControl.Item value="light" class="px-3 py-1 text-xs font-semibold cursor-pointer">
-								<SegmentedControl.ItemText>Light Crema</SegmentedControl.ItemText>
+								<SegmentedControl.ItemText>Wintry Light</SegmentedControl.ItemText>
 								<SegmentedControl.ItemHiddenInput />
 							</SegmentedControl.Item>
 						</SegmentedControl.Control>

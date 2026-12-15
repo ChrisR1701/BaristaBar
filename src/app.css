@@ -3,7 +3,7 @@
 
 @import "@skeletonlabs/skeleton";
 @import "@skeletonlabs/skeleton-svelte";
-@import "./lib/styles/theme-barista.css";
+@import "@skeletonlabs/skeleton/themes/wintry";
 
 @layer utilities {
 	.tabular-nums {
