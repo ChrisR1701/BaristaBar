@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { AppBar, Menu, Portal, SegmentedControl, Toast } from '@skeletonlabs/skeleton-svelte';
 	import { Check, ChevronDown, Coffee, Download, Moon, Sun } from 'lucide-svelte';
+	import ProfileIcon from '$lib/components/ProfileIcon.svelte';
 	import { appStore, toaster } from '$lib/stores/appState.svelte';
 	import type { VolumeUnit } from '$lib/types/domain';
 
@@ -71,7 +72,7 @@
 						class="btn btn-sm bg-surface-100-900 border border-surface-200-800 text-surface-950-50 gap-1.5 h-8 px-2.5 text-xs font-semibold cursor-pointer"
 						aria-label="Active profile"
 					>
-						<span>{appStore.activeProfile.avatarEmoji}</span>
+						<ProfileIcon icon={appStore.activeProfile.avatarEmoji} class="h-3.5 w-3.5 text-primary-500 shrink-0" />
 						<span class="max-w-[110px] truncate">{appStore.activeProfile.name}</span>
 						<ChevronDown class="h-3.5 w-3.5 text-surface-500 shrink-0" />
 					</Menu.Trigger>
@@ -86,7 +87,7 @@
 										class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer text-surface-950-50 hover:bg-surface-200-800/70"
 									>
 										<Menu.ItemText class="flex items-center gap-2">
-											<span>{profile.avatarEmoji}</span>
+											<ProfileIcon icon={profile.avatarEmoji} class="h-3.5 w-3.5 text-primary-500 shrink-0" />
 											<span>{profile.name}</span>
 										</Menu.ItemText>
 										{#if profile.id === appStore.state.activeProfileId}

@@ -1,55 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <defs>
     <linearGradient id="wintry-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1e3a8a" />
-      <stop offset="55%" stop-color="#2563eb" />
+      <stop offset="0%" stop-color="#2563eb" />
       <stop offset="100%" stop-color="#0ea5e9" />
     </linearGradient>
-    <linearGradient id="cup-fill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#e0f2fe" />
-    </linearGradient>
   </defs>
-
-  <!-- Rounded Wintry App Tile -->
-  <rect width="512" height="512" rx="116" fill="url(#wintry-bg)" />
-
-  <!-- Three Crisp Steam Lines -->
-  <path
-    d="M178 186 V142 M224 186 V122 M270 186 V142"
+  <rect width="32" height="32" rx="8" fill="url(#wintry-bg)" />
+  <svg
+    x="5"
+    y="5"
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
     fill="none"
-    stroke="#e0f2fe"
-    stroke-width="24"
-    stroke-linecap="round"
-  />
-
-  <!-- Cup Handle -->
-  <path
-    d="M326 248 H354 A38 38 0 0 1 354 324 H326"
-    fill="none"
-    stroke="#ffffff"
-    stroke-width="26"
+    stroke="#f8fafc"
+    stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
-  />
-
-  <!-- Cup Body -->
-  <path
-    d="M120 226 H328 V316 A64 64 0 0 1 264 380 H184 A64 64 0 0 1 120 316 Z"
-    fill="url(#cup-fill)"
-  />
-
-  <!-- Subtle Froth Band on Cup Rim -->
-  <rect x="120" y="226" width="208" height="22" rx="8" fill="#ffffff" />
-
-  <!-- Saucer Line -->
-  <line
-    x1="126"
-    y1="414"
-    x2="322"
-    y2="414"
-    stroke="#bae6fd"
-    stroke-width="22"
-    stroke-linecap="round"
-  />
+  >
+    <path d="M10 2v2" />
+    <path d="M14 2v2" />
+    <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+    <path d="M6 2v2" />
+  </svg>
 </svg>

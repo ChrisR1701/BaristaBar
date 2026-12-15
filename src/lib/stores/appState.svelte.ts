@@ -257,13 +257,13 @@ class AppStore {
 		this.persist();
 	}
 
-	addProfile(name: string, avatarEmoji = '☕') {
+	addProfile(name: string, avatarEmoji = 'user') {
 		const clean = name.trim();
 		if (!clean) return;
 		const profile: UserProfile = {
 			id: makeId('prof'),
 			name: clean,
-			avatarEmoji: avatarEmoji.trim() || '☕',
+			avatarEmoji: avatarEmoji.trim() || 'user',
 			favorites: [],
 			sizeOverrides: {}
 		};
@@ -277,7 +277,7 @@ class AppStore {
 		const profile = this.state.profiles.find((p) => p.id === profileId);
 		if (!profile || !name.trim()) return;
 		profile.name = name.trim();
-		profile.avatarEmoji = avatarEmoji.trim() || '☕';
+		profile.avatarEmoji = avatarEmoji.trim() || 'user';
 		this.persist();
 	}
 

@@ -12,6 +12,7 @@
 		Users,
 		X
 	} from 'lucide-svelte';
+	import ProfileIcon, { type ProfileIconKey } from '$lib/components/ProfileIcon.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
 		MILK_DENSITY_PRESETS,
@@ -20,8 +21,19 @@
 		type VolumeUnit
 	} from '$lib/types/domain';
 
+	const PROFILE_ICONS: readonly ProfileIconKey[] = [
+		'user',
+		'coffee',
+		'flame',
+		'snowflake',
+		'cup-soda',
+		'star',
+		'heart',
+		'sparkles'
+	];
+
 	let newProfileName = $state('');
-	let newProfileEmoji = $state('☕');
+	let newProfileIcon = $state<ProfileIconKey>('user');
 	let resetDialogOpen = $state(false);
 	let importError = $state('');
 
@@ -70,8 +82,9 @@
 	function handleAddProfile(e: SubmitEvent) {
 		e.preventDefault();
 		if (!newProfileName.trim()) return;
-		appStore.addProfile(newProfileName, newProfileEmoji);
+		appStore.addProfile(newProfileName, newProfileIcon);
 		newProfileName = '';
+		newProfileIcon = 'user';
 	}
 
 	function handleExport() {
@@ -251,7 +264,11 @@
 							class="flex items-center gap-2 text-left flex-1 min-w-0"
 							onclick={() => appStore.setActiveProfile(profile.id)}
 						>
-							<span class="text-lg">{profile.avatarEmoji}</span>
+							<span
+								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg preset-tonal-primary"
+							>
+								<ProfileIcon icon={profile.avatarEmoji} class="h-4 w-4" />
+							</span>
 							<div class="min-w-0">
 								<p class="font-semibold text-sm truncate">{profile.name}</p>
 								<p class="text-[11px] text-surface-600-400">
@@ -279,24 +296,34 @@
 				{/each}
 			</ul>
 
-			<form class="flex gap-2" onsubmit={handleAddProfile}>
-				<input
-					type="text"
-					class="input bg-surface-50-950 border-surface-200-800 rounded-lg w-14 text-center"
-					maxlength="2"
-					bind:value={newProfileEmoji}
-					aria-label="Profile emoji"
-				/>
-				<input
-					type="text"
-					class="input bg-surface-50-950 border-surface-200-800 rounded-lg flex-1 text-sm"
-					placeholder="Add profile (e.g., Partner, Guests)"
-					bind:value={newProfileName}
-				/>
-				<button type="submit" class="btn btn-sm preset-filled-primary-500 font-semibold">
-					<Plus class="h-4 w-4" />
-					<span>Add</span>
-				</button>
+			<form class="space-y-2.5" onsubmit={handleAddProfile}>
+				<div class="flex items-center gap-1.5 flex-wrap" role="radiogroup" aria-label="Choose profile icon">
+					{#each PROFILE_ICONS as iconKey (iconKey)}
+						<button
+							type="button"
+							class="btn-icon btn-icon-xs transition-all {newProfileIcon === iconKey
+								? 'preset-filled-primary-500'
+								: 'preset-tonal-surface'}"
+							onclick={() => (newProfileIcon = iconKey)}
+							aria-label="Select {iconKey} icon"
+							aria-pressed={newProfileIcon === iconKey}
+						>
+							<ProfileIcon icon={iconKey} class="h-3.5 w-3.5" />
+						</button>
+					{/each}
+				</div>
+				<div class="flex gap-2">
+					<input
+						type="text"
+						class="input bg-surface-50-950 border-surface-200-800 rounded-lg flex-1 text-sm"
+						placeholder="Add profile (e.g., Partner, Guests)"
+						bind:value={newProfileName}
+					/>
+					<button type="submit" class="btn btn-sm preset-filled-primary-500 font-semibold">
+						<Plus class="h-4 w-4" />
+						<span>Add</span>
+					</button>
+				</div>
 			</form>
 		</section>
 

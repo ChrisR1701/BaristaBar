@@ -14,6 +14,7 @@
 		Trash2
 	} from 'lucide-svelte';
 	import CarafeGauge from '$lib/components/CarafeGauge.svelte';
+	import ProfileIcon from '$lib/components/ProfileIcon.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
 	import {
 		DRINK_SIZES,
@@ -76,8 +77,9 @@
 				<div class="flex items-center justify-between gap-2 mb-2.5">
 					<div class="flex items-center gap-2">
 						<Star class="h-4 w-4 text-primary-500 fill-primary-500" />
-						<h2 class="text-xs font-bold uppercase tracking-wider text-surface-600-400">
-							{appStore.activeProfile.avatarEmoji} {appStore.activeProfile.name}’s Quick Pours
+						<h2 class="text-xs font-bold uppercase tracking-wider text-surface-600-400 inline-flex items-center gap-1.5">
+							<ProfileIcon icon={appStore.activeProfile.avatarEmoji} class="h-3.5 w-3.5" />
+							<span>{appStore.activeProfile.name}’s Quick Pours</span>
 						</h2>
 					</div>
 					<span class="text-[11px] text-surface-500">Tap to queue</span>

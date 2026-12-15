@@ -178,7 +178,7 @@ export function createDefaultProfiles(): UserProfile[] {
 		{
 			id: 'default-barista',
 			name: 'Home Barista',
-			avatarEmoji: '☕',
+			avatarEmoji: 'user',
 			favorites: [
 				{ drinkId: 'cappuccino', size: 'M' },
 				{ drinkId: 'flat-white', size: 'M' },
