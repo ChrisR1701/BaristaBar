@@ -168,39 +168,57 @@
 					</linearGradient>
 				</defs>
 
-				<!-- Angled Milk Dispensing Spout (Right Side, Matching Photo) -->
+				<!-- Angled Milk Dispensing Spout (Coaxial Geometry Matching Real Carafe) -->
 				<g>
-					<!-- Upper elbow joint -->
+					<!-- Upper arm connecting collar to spout cuff -->
 					<path
-						d="M138 72 L166 84 C171 86 173 91 171 96 L166 110 L148 103 L152 93 L138 87 Z"
+						d="M138 71 L162 81 L153 96 L138 87 Z"
 						style="fill: {isHot ? 'var(--color-surface-900)' : 'var(--color-surface-100)'}; stroke: {isHot ? 'var(--color-surface-600)' : 'var(--color-surface-300)'};"
-						stroke-width="1.5"
+						stroke-width="1.4"
+						stroke-linejoin="round"
 					/>
-					{#if !isHot}
-						<!-- Cool carafe white spout adjustment finger-tab -->
-						<path
-							d="M167 99 L186 93 C188 92.5 189 95 187 96.5 L166 105 Z"
-							style="fill: var(--color-surface-100); stroke: var(--color-surface-300);"
-							stroke-width="1"
+					<!-- Coaxial Spout Cuff, Cool Finger-Tab & Brushed Steel Nozzle -->
+					<g transform="translate(158, 92) rotate(-20)">
+						<!-- Straight brushed steel nozzle cylinder -->
+						<rect
+							x="-8.5"
+							y="11"
+							width="17"
+							height="47"
+							rx="3.5"
+							fill="url(#spout-steel-{plan.carafe.id})"
+							style="stroke: var(--color-surface-500);"
+							stroke-width="1.2"
 						/>
-					{/if}
-					<!-- Brushed steel lower nozzle -->
-					<path
-						d="M153 105 L169 111 L184 152 C185 155 182 158 179 159 L170 162 C167 163 164 161 163 158 Z"
-						fill="url(#spout-steel-{plan.carafe.id})"
-						style="stroke: var(--color-surface-500);"
-						stroke-width="1.2"
-					/>
-					<!-- Spout tip cap -->
-					<line
-						x1="165"
-						y1="158"
-						x2="182"
-						y2="152"
-						style="stroke: var(--color-surface-900);"
-						stroke-width="3"
-						stroke-linecap="round"
-					/>
+						<!-- Flush dark nozzle tip ring -->
+						<rect
+							x="-8.5"
+							y="52.5"
+							width="17"
+							height="3.5"
+							rx="1"
+							style="fill: var(--color-surface-900);"
+						/>
+						<!-- Molded spout cuff (collars the steel cylinder cleanly) -->
+						<rect
+							x="-11"
+							y="-7"
+							width="22"
+							height="21"
+							rx="5"
+							style="fill: {isHot ? 'var(--color-surface-900)' : 'var(--color-surface-100)'}; stroke: {isHot ? 'var(--color-surface-600)' : 'var(--color-surface-300)'};"
+							stroke-width="1.4"
+						/>
+						{#if !isHot}
+							<!-- Cool carafe white spout adjustment finger-tab (flush with cuff base) -->
+							<path
+								d="M9 8.5 L25 9.5 C27.2 9.7 27.2 13 25 13.4 L9 14 Z"
+								style="fill: var(--color-surface-100); stroke: var(--color-surface-300);"
+								stroke-width="1.1"
+								stroke-linejoin="round"
+							/>
+						{/if}
+					</g>
 				</g>
 
 				<!-- Top Froth Dial Knob -->
