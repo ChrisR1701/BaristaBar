@@ -170,8 +170,8 @@
 		<Navigation.Menu class="mx-auto w-full max-w-2xl grid grid-cols-5 gap-1">
 			<Navigation.Trigger
 				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'brew'
-					? 'preset-tonal-primary text-primary-600-400 font-bold'
-					: 'text-surface-700-300'}"
+					? 'preset-filled-primary-500 font-bold shadow-sm'
+					: 'text-surface-700-300 hover:bg-surface-200-800/50'}"
 				onclick={() => selectTab('brew')}
 				aria-current={appStore.activeTab === 'brew' ? 'page' : undefined}
 			>
@@ -179,7 +179,9 @@
 					<Coffee class="h-5 w-5" />
 					{#if appStore.carafeSummary.totalDrinks > 0}
 						<span
-							class="badge preset-filled-primary-500 text-[9px] font-bold px-1 py-0 leading-tight absolute -top-1.5 -right-2.5 tabular-nums"
+							class="badge text-[9px] font-bold px-1 py-0 leading-tight absolute -top-1.5 -right-2.5 tabular-nums {appStore.activeTab === 'brew'
+								? 'bg-surface-950 text-primary-400'
+								: 'preset-filled-primary-500'}"
 						>
 							{appStore.carafeSummary.totalDrinks}
 						</span>
@@ -190,8 +192,8 @@
 
 			<Navigation.Trigger
 				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'recipes'
-					? 'preset-tonal-primary text-primary-600-400 font-bold'
-					: 'text-surface-700-300'}"
+					? 'preset-filled-primary-500 font-bold shadow-sm'
+					: 'text-surface-700-300 hover:bg-surface-200-800/50'}"
 				onclick={() => selectTab('recipes')}
 				aria-current={appStore.activeTab === 'recipes' ? 'page' : undefined}
 			>
@@ -201,8 +203,8 @@
 
 			<Navigation.Trigger
 				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'calibrate'
-					? 'preset-tonal-primary text-primary-600-400 font-bold'
-					: 'text-surface-700-300'}"
+					? 'preset-filled-primary-500 font-bold shadow-sm'
+					: 'text-surface-700-300 hover:bg-surface-200-800/50'}"
 				onclick={() => selectTab('calibrate')}
 				aria-current={appStore.activeTab === 'calibrate' ? 'page' : undefined}
 			>
@@ -212,8 +214,8 @@
 
 			<Navigation.Trigger
 				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'care'
-					? 'preset-tonal-primary text-primary-600-400 font-bold'
-					: 'text-surface-700-300'}"
+					? 'preset-filled-primary-500 font-bold shadow-sm'
+					: 'text-surface-700-300 hover:bg-surface-200-800/50'}"
 				onclick={() => selectTab('care')}
 				aria-current={appStore.activeTab === 'care' ? 'page' : undefined}
 			>
@@ -227,7 +229,9 @@
 						</span>
 					{:else if appStore.maintenanceAttention.dueSoon > 0}
 						<span
-							class="badge preset-tonal-warning text-[9px] font-bold px-1 py-0 leading-tight absolute -top-1.5 -right-2.5 tabular-nums"
+							class="badge text-[9px] font-bold px-1 py-0 leading-tight absolute -top-1.5 -right-2.5 tabular-nums {appStore.activeTab === 'care'
+								? 'bg-surface-950 text-warning-400'
+								: 'preset-tonal-warning'}"
 						>
 							{appStore.maintenanceAttention.dueSoon}
 						</span>
@@ -238,8 +242,8 @@
 
 			<Navigation.Trigger
 				class="w-full px-1 py-1.5 rounded-xl cursor-pointer transition-colors {appStore.activeTab === 'settings'
-					? 'preset-tonal-primary text-primary-600-400 font-bold'
-					: 'text-surface-700-300'}"
+					? 'preset-filled-primary-500 font-bold shadow-sm'
+					: 'text-surface-700-300 hover:bg-surface-200-800/50'}"
 				onclick={() => selectTab('settings')}
 				aria-current={appStore.activeTab === 'settings' ? 'page' : undefined}
 			>
