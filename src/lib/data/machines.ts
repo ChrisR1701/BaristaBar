@@ -211,7 +211,7 @@ export function templateToMachinePreset(tpl: CustomMachineTemplate): MachinePres
 		milkGuide: {
 			mechanism: tpl.milkNotes?.trim() || defaultMechanism,
 			cleaning: defaultCleaning,
-			tip: 'Custom machine template — edit or export/share anytime in Settings.'
+			tip: 'Custom machine template. Edit or export/share anytime in Settings.'
 		},
 		carafes: {
 			hot: { ...tpl.hotCarafe, id: 'hot', notchesMl: [...tpl.hotCarafe.notchesMl] },

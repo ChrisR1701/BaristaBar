@@ -426,7 +426,7 @@
 						Welcome to Barista<span class="text-primary-600-400">Pilot</span>
 					</h1>
 					<p class="text-sm sm:text-base text-surface-600-400 leading-relaxed">
-						Pour the exact milk you need, dial in your grinder for every bag of beans, and stay ahead of machine care — tailored to your espresso machine.
+						Pour the exact milk you need, dial in your grinder for every bag of beans, and stay ahead of machine care, all tailored to your espresso machine.
 					</p>
 				</div>
 			</div>
@@ -542,8 +542,8 @@
 					</h1>
 					<p class="text-sm text-surface-600-400">
 						{isUsingCreator
-							? 'Set up your milk system, container size, grinder dial, and supported drinks — saved as a reusable template.'
-							: 'Calibrated for the Magnifica Duo Hot & Cool carafes — you can fine-tune anything later.'}
+							? 'Set up your milk system, container size, grinder dial, and supported drinks. Saved as a reusable template.'
+							: 'Calibrated for the Magnifica Duo Hot & Cool carafes. You can fine-tune anything later.'}
 					</p>
 				</div>
 
@@ -660,7 +660,7 @@
 					Personalize your bar
 				</h1>
 				<p class="text-sm text-surface-600-400 leading-relaxed">
-					Set up your profile name, icon, and preferred theme. You can add household profiles anytime in Settings — all stored privately on your device.
+					Set up your profile name, icon, and preferred theme. You can add household profiles anytime in Settings, and everything is stored privately on your device.
 				</p>
 			</div>
 
@@ -706,7 +706,7 @@
 				<div class="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-surface-200-800/70">
 					<div>
 						<span class="text-xs font-semibold block">Theme</span>
-						<span class="text-[11px] text-surface-600-400">Preview live — switch anytime in the top bar</span>
+						<span class="text-[11px] text-surface-600-400">Preview live. Switch anytime in the top bar</span>
 					</div>
 					<SegmentedControl
 						value={themeMode}
@@ -1022,7 +1022,7 @@
 
 				<p class="text-[11px] text-surface-600-400 leading-snug">
 					{#if activeDial.electronic}
-						<strong>Electronic Auto-Grinder (P.R.G.):</strong> Your machine automatically shifts grind fineness per hot or Cold Brew drink in its menu — use this scale to track your preferred baseline per bean.
+						<strong>Electronic Auto-Grinder (P.R.G.):</strong> Your machine automatically shifts grind fineness per hot or Cold Brew drink in its menu. Use this scale to track your preferred baseline per bean.
 					{:else}
 						Tip: Only turn your machine’s grinder dial while the grinder is actively running, and pull {activeDial.settlingBrews} shots before judging an adjustment. You can dial in shots anytime under <strong>Calibrate → Grinder Dial-In</strong>.
 					{/if}

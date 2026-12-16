@@ -73,7 +73,7 @@
 		<div>
 			<h2 class="text-xl font-bold tracking-tight">Drink Recipes &amp; Milk Matrix</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
-				Tailored to your <strong>{appStore.state.machine.name}</strong> — edit S / M / L / XL milk usage, froth presets, or add custom recipes.
+				Tailored to your <strong>{appStore.state.machine.name}</strong>. Edit S / M / L / XL milk usage, froth presets, or add custom recipes.
 			</p>
 		</div>
 
@@ -156,7 +156,7 @@
 							</div>
 
 							<div class="flex items-center gap-2 flex-wrap text-[11px] text-surface-600-400">
-								<span><strong>{FROTH_LABELS[drink.frothLevel].replace(/^(MIN|MED|MAX)\s—\s/, '')}</strong></span>
+								<span><strong>{FROTH_LABELS[drink.frothLevel].replace(/^(MIN|MED|MAX):\s/, '')}</strong></span>
 								<span class="inline-flex items-center gap-0.5" title="Aroma intensity">
 									<Coffee class="h-3 w-3 text-primary-500" />
 									{drink.aromaLevel}/5

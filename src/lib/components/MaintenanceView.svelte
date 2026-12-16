@@ -252,7 +252,7 @@
 				<Accordion.ItemTrigger
 					class="w-full py-3 flex items-center justify-between gap-2 text-left text-sm font-bold cursor-pointer hover:text-primary-500 transition-colors"
 				>
-					<span>Milk Compatibility — Hot Carafe vs. Cool Carafe</span>
+					<span>Milk Compatibility: Hot Carafe vs. Cool Carafe</span>
 					<Accordion.ItemIndicator class="transition-transform data-[state=open]:rotate-180">
 						<ChevronDown class="h-4 w-4 text-surface-500" />
 					</Accordion.ItemIndicator>
@@ -364,7 +364,7 @@
 					<ul class="list-disc pl-5 space-y-1">
 						<li>
 							{#if appStore.state.machine.grinderDial.electronic}
-								<strong>Electronic P.R.G. Auto-Grinder:</strong> Automatically shifts grind fineness per drink (finer for hot espresso, coarser for Cold Brew) — adjust fineness directly in your machine’s recipe menu.
+								<strong>Electronic P.R.G. Auto-Grinder:</strong> Automatically shifts grind fineness per drink (finer for hot espresso, coarser for Cold Brew). Adjust fineness directly in your machine’s recipe menu.
 							{:else}
 								<strong>Grinder Dial ({appStore.state.machine.grinderDial.min} = finest, {appStore.state.machine.grinderDial.max} = coarsest):</strong>
 								ONLY turn the dial while the grinder is actively running. Move <strong>1 step at a time</strong> and brew

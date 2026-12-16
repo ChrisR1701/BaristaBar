@@ -78,7 +78,7 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			frothLevel: 'creamy',
 			aromaLevel: 3,
 			recommendedMugMl: 350,
-			notes: 'More Hot Drinks menu. Dial at MED (creamy froth) — milk dispenses first, then layered espresso.',
+			notes: 'More Hot Drinks menu. Dial at MED (creamy froth). Milk dispenses first, then layered espresso.',
 			isCustom: false
 		},
 		{
@@ -150,7 +150,7 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			frothLevel: 'creamy',
 			aromaLevel: 3,
 			recommendedMugMl: 300,
-			notes: 'De’Longhi Magnifica Evo zero-waste mode — steams and dispenses ALL milk poured into the 220 ml carafe.',
+			notes: 'De’Longhi Magnifica Evo zero-waste mode: steams and dispenses ALL milk poured into the 220 ml carafe.',
 			isCustom: false
 		},
 		{

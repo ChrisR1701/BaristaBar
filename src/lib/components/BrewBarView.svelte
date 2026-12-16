@@ -221,7 +221,7 @@
 												Dial {FROTH_DIAL_CODES[drink.frothLevel]}
 											</span>
 										{/if}
-										<span class="truncate">{FROTH_LABELS[drink.frothLevel].replace(/^(MIN|MED|MAX)\s—\s/, '')}</span>
+										<span class="truncate">{FROTH_LABELS[drink.frothLevel].replace(/^(MIN|MED|MAX):\s/, '')}</span>
 										{#if drink.iceGrams}
 											<span>· Ice</span>
 										{/if}

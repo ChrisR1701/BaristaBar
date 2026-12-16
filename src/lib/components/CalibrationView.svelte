@@ -380,7 +380,7 @@
 				</div>
 			{:else}
 				<p class="text-xs text-surface-600-400">
-					Weigh the milk {isIntakeTube ? 'jug or carton' : carafe.name} before and after brewing — subtracting cancels out the container weight automatically.
+					Weigh the milk {isIntakeTube ? 'jug or carton' : carafe.name} before and after brewing. Subtracting cancels out the container weight automatically.
 				</p>
 				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 					<label class="label space-y-1">

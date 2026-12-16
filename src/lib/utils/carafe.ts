@@ -251,7 +251,7 @@ export function describeNotchGuidance(
 		if (targetMl <= 0) {
 			return 'Add a drink to estimate milk drawn directly from the carton.';
 		}
-		return `Place intake tube in the milk carton — machine will draw ~${formatVolume(targetMl, unit)}.`;
+		return `Place intake tube in the milk carton; machine will draw ~${formatVolume(targetMl, unit)}.`;
 	}
 
 	if (targetMl <= 0) {
@@ -262,7 +262,7 @@ export function describeNotchGuidance(
 	}
 
 	if (targetMl > carafe.maxMl) {
-		return `Exceeds MAX (${formatVolume(carafe.maxMl, unit)}) — split into batches below.`;
+		return `Exceeds MAX (${formatVolume(carafe.maxMl, unit)}). Split into batches below.`;
 	}
 
 	const sortedNotches = getSortedNotches(carafe);
@@ -270,7 +270,7 @@ export function describeNotchGuidance(
 
 	if (targetMl < carafe.minMl) {
 		const firstLabel = sortedNotches.length > 0 ? 'Line 1' : formatVolume(carafe.minMl, unit);
-		return `Below ${firstLabel} — fill up to ${firstLabel} so the intake straw stays submerged.`;
+		return `Below ${firstLabel}: fill up to ${firstLabel} so the intake straw stays submerged.`;
 	}
 
 	if (sortedNotches.length === 0) {

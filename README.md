@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Your home espresso &amp; milk carafe co-pilot.</strong><br />
-  Pour the exact milk you need, dial in your grinder for every bag of beans, and stay ahead of machine care — offline-first and installable as a PWA.
+  Pour the exact milk you need, dial in your grinder for every bag of beans, and stay ahead of machine care. Offline-first and installable as a PWA.
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 ## Features
 
 - **Zero-Waste Brew Bar & Carafe Gauge**
-  Queue one or more drinks and see the exact fill level needed on your **Hot** and **Cool** milk carafes — displayed in practical **half-line carafe notches** (`Line 1` to `MAX`) or `ml` / `fl oz`, with live multi-refill planning when a round exceeds carafe capacity.
+  Queue one or more drinks and see the exact fill level needed on your **Hot** and **Cool** milk carafes, displayed in practical **half-line carafe notches** (`Line 1` to `MAX`) or `ml` / `fl oz`, with live multi-refill planning when a round exceeds carafe capacity.
 - **Interactive Drink Glassware & Size Visuals**
   Every drink displays its authentic café vessel (cappuccino cup, tall latte glass, flat white cup, cortado tumbler, demitasse, mug, or iced glass) that smoothly scales across `S / M / L / XL` inside subtle dotted outlines for larger sizes.
 - **Milk Calibration Wizard**
@@ -26,7 +26,7 @@
 - **Grinder Dial-In Helper**
   Track each bag of beans, roast level, and burr setting, log shot times & taste diagnostics (sour, bitter, watery, balanced), and get actionable dial-adjustment guidance.
 - **Machine Template Creator**
-  Ships pre-configured for the **De'Longhi Magnifica Duo** (dual Hot & Cool carafes) and includes a visual **Machine Template Creator** so you can add, edit, export, and import JSON profiles for any espresso machine — supporting **Dual Carafe**, **Single Carafe**, and **Direct Intake Tube** milk systems.
+  Ships pre-configured for the **De'Longhi Magnifica Duo** (dual Hot & Cool carafes) and includes a visual **Machine Template Creator** so you can add, edit, export, and import JSON profiles for any espresso machine, supporting **Dual Carafe**, **Single Carafe**, and **Direct Intake Tube** milk systems.
 - **Recipes, Profiles & Care Tracker**
   Create custom drinks, pin per-user Quick Pours across household profiles, and track daily/periodic care tasks (carafe cleaning, drip tray, water filter, descaling, brew unit).
 - **Guided Setup, Offline PWA & Custom Flight Deck Theme**

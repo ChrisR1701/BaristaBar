@@ -163,7 +163,7 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 			score: totalScore,
 			recommendedSetting: current,
 			deltaClicks: 0,
-			headline: 'Mixed Signals — Hold Dial Steady',
+			headline: 'Mixed Signals: Hold Dial Steady',
 			summary: isSlowSour
 				? 'Slow flow with sour taste usually points to uneven extraction (channeling), a very light/dense roast, or low brew temperature rather than too coarse a grind.'
 				: 'Fast flow with bitter taste often comes from very dark/oily beans, high aroma dose, or bitter-sour confusion.',
@@ -181,18 +181,18 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 	if (Math.abs(totalScore) < 1.5) {
 		const slightNote =
 			totalScore !== 0 && timeEval && timeEval.zone !== 'sweet-spot'
-				? `Time was ${timeEval.label.toLowerCase()}, but taste and flow are right on target — trust your cup.`
+				? `Time was ${timeEval.label.toLowerCase()}, but taste and flow are right on target. Trust your cup.`
 				: 'Flow, crema, and taste are well balanced.';
 		return {
 			verdict: 'sweet-spot',
 			score: totalScore,
 			recommendedSetting: current,
 			deltaClicks: 0,
-			headline: 'Sweet Spot — Dialed In!',
+			headline: 'Sweet Spot: Dialed In!',
 			summary: slightNote,
 			actionStep: `Keep your grinder locked at setting ${formatGrinderSetting(current, dial)} for this bag.`,
 			secondaryTip:
-				'As beans age over 2–3 weeks they degas and flow slightly faster — nudge 1 small step finer if shots speed up later.',
+				'As beans age over 2–3 weeks they degas and flow slightly faster. Nudge 1 small step finer if shots speed up later.',
 			waitForSettling: false,
 			atDialLimit: false
 		};
@@ -263,7 +263,7 @@ export function diagnoseShot(input: ShotDiagnosisInput): ShotDiagnosisResult {
 		secondaryTip:
 			waitForSettling
 				? `Heads up: you still have ${settling} settling ${settling === 1 ? 'brew' : 'brews'} left from your last dial change. Wait until the chute clears before turning again.`
-				: `Small adjustments avoid choking the brew unit — let ${targetSettling} shots settle so old grounds clear the chute.`,
+				: `Small adjustments avoid choking the brew unit. Let ${targetSettling} shots settle so old grounds clear the chute.`,
 		waitForSettling,
 		atDialLimit: false
 	};

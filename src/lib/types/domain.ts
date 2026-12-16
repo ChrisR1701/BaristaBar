@@ -9,10 +9,10 @@ export type CalibrationMergeMode = 'replace' | 'average';
 export const DRINK_SIZES: readonly DrinkSize[] = ['S', 'M', 'L', 'XL'] as const;
 
 export const FROTH_LABELS: Record<FrothLevel, string> = {
-	none: 'MIN — Flat (No Foam)',
-	light: 'MIN — Light Foam',
-	creamy: 'MED — Creamy Froth',
-	dense: 'MAX — Thick Froth'
+	none: 'MIN: Flat (No Foam)',
+	light: 'MIN: Light Foam',
+	creamy: 'MED: Creamy Froth',
+	dense: 'MAX: Thick Froth'
 };
 
 export const FROTH_DIAL_CODES: Record<FrothLevel, 'MIN' | 'MED' | 'MAX'> = {
@@ -134,35 +134,35 @@ export const ROAST_LEVEL_OPTIONS: ReadonlyArray<{
 		label: 'Light Roast',
 		suggestedDial: 2.5,
 		suggestedAroma: 4,
-		tip: 'Dense beans flow faster — start finer (2.5–3) with higher aroma to avoid sourness.'
+		tip: 'Dense beans flow faster. Start finer (2.5–3) with higher aroma to avoid sourness.'
 	},
 	{
 		id: 'medium',
 		label: 'Medium Roast',
 		suggestedDial: 3.5,
 		suggestedAroma: 3,
-		tip: 'Balanced everyday espresso — start around 3.5 and tune in 0.5–1 click steps.'
+		tip: 'Balanced everyday espresso. Start around 3.5 and tune in 0.5–1 click steps.'
 	},
 	{
 		id: 'medium-dark',
 		label: 'Medium-Dark',
 		suggestedDial: 4,
 		suggestedAroma: 3,
-		tip: 'Richer, more porous beans — start at 4 to keep flow smooth and avoid bitterness.'
+		tip: 'Richer, more porous beans. Start at 4 to keep flow smooth and avoid bitterness.'
 	},
 	{
 		id: 'dark',
 		label: 'Dark / Italian',
 		suggestedDial: 4.5,
 		suggestedAroma: 2,
-		tip: 'Very porous (and sometimes oily) — start coarser (4.5–5) so the machine doesn’t choke.'
+		tip: 'Very porous (and sometimes oily). Start coarser (4.5–5) so the machine doesn’t choke.'
 	},
 	{
 		id: 'decaf',
 		label: 'Decaf',
 		suggestedDial: 3,
 		suggestedAroma: 3,
-		tip: 'Decaf often extracts quickly — start slightly finer (around 3) and watch flow speed.'
+		tip: 'Decaf often extracts quickly. Start slightly finer (around 3) and watch flow speed.'
 	}
 ] as const;
 

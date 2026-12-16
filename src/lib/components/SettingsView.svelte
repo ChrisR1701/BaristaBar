@@ -1219,7 +1219,7 @@
 				</div>
 
 				<Dialog.Description class="text-sm text-surface-700-300 leading-relaxed">
-					This permanently wipes all locally saved data — including your profiles, custom recipes, milk calibrations, bean library, grinder shot logs, and care schedules — and restarts the welcome setup. Export a JSON backup first if you want to keep your data.
+					This permanently wipes all locally saved data (including your profiles, custom recipes, milk calibrations, bean library, grinder shot logs, and care schedules) and restarts the welcome setup. Export a JSON backup first if you want to keep your data.
 				</Dialog.Description>
 
 				<div class="flex justify-end gap-2 pt-2">

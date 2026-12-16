@@ -691,7 +691,7 @@
 				<!-- Optional Puck Check -->
 				<div class="space-y-1.5">
 					<span class="text-xs font-semibold text-surface-700-300 block">
-						4. Spent Coffee Puck <span class="font-normal text-surface-500">(optional — in grounds bin)</span>
+						4. Spent Coffee Puck <span class="font-normal text-surface-500">(optional, in grounds bin)</span>
 					</span>
 					<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
 						{#each puckOptions as opt (opt.value)}

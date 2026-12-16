@@ -1067,7 +1067,7 @@
 						{/each}
 					{/if}
 
-					<!-- Centered — MAX — Line -->
+					<!-- Centered MAX Line -->
 					<g>
 						<line
 							x1="54"

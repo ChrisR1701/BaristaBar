@@ -197,7 +197,7 @@
 	viewBox="0 0 104 104"
 	class="{className} select-none overflow-visible"
 	role="img"
-	aria-label="{drink.name} — Size {size}"
+	aria-label="{drink.name}, Size {size}"
 >
 	<defs>
 		<clipPath id="vessel-clip-{uid}">

@@ -336,7 +336,7 @@
 				>
 					<div>
 						<Switch.Label class="text-xs font-semibold block">Draw direct from milk carton</Switch.Label>
-						<span class="text-[10px] text-surface-600-400">No jug overflow cap — toggle anytime</span>
+						<span class="text-[10px] text-surface-600-400">No jug overflow cap. Toggle anytime</span>
 					</div>
 					<Switch.Control class="w-10 h-5 shrink-0">
 						<Switch.Thumb />
