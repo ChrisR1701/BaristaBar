@@ -70,9 +70,9 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			carafe: 'hot',
 			defaultSize: 'M',
 			sizes: {
-				S: { ml: 144, calibrated: false, calibrationCount: 0 },
-				M: { ml: 173, calibrated: false, calibrationCount: 0 },
-				L: { ml: 201, calibrated: false, calibrationCount: 0 },
+				S: { ml: 115, calibrated: false, calibrationCount: 0 },
+				M: { ml: 144, calibrated: false, calibrationCount: 0 },
+				L: { ml: 173, calibrated: true, calibrationCount: 1 },
 				XL: { ml: 230, calibrated: true, calibrationCount: 1 }
 			},
 			frothLevel: 'creamy',

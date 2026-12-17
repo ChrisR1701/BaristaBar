@@ -233,8 +233,10 @@ export function validateAppState(candidate: unknown): {
 			if (
 				d.id === 'latte-macchiato' &&
 				!d.isCustom &&
-				Object.values(d.sizes).every((s) => !s.calibrated) &&
-				d.sizes.XL.ml === 260
+				!d.sizes.S.calibrated &&
+				!d.sizes.M.calibrated &&
+				!d.sizes.L.calibrated &&
+				(d.sizes.XL.ml === 260 || (d.sizes.XL.ml === 230 && d.sizes.L.ml === 201))
 			) {
 				const def = fallbackById.get('latte-macchiato');
 				if (def) {

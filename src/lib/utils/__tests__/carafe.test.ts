@@ -60,7 +60,7 @@ describe('carafe calculation engine', () => {
 
 	it('triggers overflow and packs into compact refill batches', () => {
 		const summary = calculateCarafePlans(
-			[{ id: '1', drinkId: 'latte-macchiato', size: 'M', quantity: 3 }], // 3 * 173 = 519 ml
+			[{ id: '1', drinkId: 'latte-macchiato', size: 'L', quantity: 3 }], // 3 * 173 = 519 ml
 			drinks,
 			carafes,
 			profile,
