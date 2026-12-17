@@ -15,7 +15,7 @@ export interface CarafeCalculationOptions {
 	directFromCarton?: boolean;
 }
 
-export type CarafeStatus = 'empty' | 'below-min' | 'optimal' | 'overflow';
+export type CarafeStatus = 'empty' | 'below-min' | 'optimal' | 'overflow' | 'unverified';
 
 export interface ResolvedQueueItem {
 	queueItemId: string;
@@ -54,6 +54,9 @@ export interface CarafePlan {
 	targetMl: number;
 	fillPercent: number;
 	status: CarafeStatus;
+	hasUnverified: boolean;
+	unverifiedItems: ResolvedQueueItem[];
+	singleUnverifiedTarget: ResolvedQueueItem | null;
 	minShortfallMl: number;
 	overflowMl: number;
 	segments: CarafeSegment[];
@@ -306,12 +309,22 @@ function buildSingleCarafePlan(
 ): CarafePlan {
 	const drinkCount = items.reduce((sum, item) => sum + item.quantity, 0);
 	const rawMl = items.reduce((sum, item) => sum + item.totalMl, 0);
-	const bufferMl = rawMl > 0 && includeBuffer ? carafe.bufferMl : 0;
-	const targetMl = rawMl + bufferMl;
+	const unverifiedItems = items.filter((item) => !item.calibrated);
+	const hasUnverified = unverifiedItems.length > 0;
+	const singleUnverifiedTarget =
+		drinkCount === 1 && unverifiedItems.length === 1 && unverifiedItems[0].quantity === 1
+			? unverifiedItems[0]
+			: null;
+
+	const bufferMl = rawMl > 0 && includeBuffer && !hasUnverified ? carafe.bufferMl : 0;
+	const targetMl =
+		hasUnverified && !directFromCarton && drinkCount > 0 ? carafe.maxMl : rawMl + bufferMl;
 
 	let status: CarafeStatus = 'empty';
-	if (rawMl > 0) {
-		if (directFromCarton) {
+	if (drinkCount > 0) {
+		if (hasUnverified && !directFromCarton) {
+			status = 'unverified';
+		} else if (directFromCarton) {
 			status = 'optimal';
 		} else if (targetMl > carafe.maxMl) {
 			status = 'overflow';
@@ -327,15 +340,18 @@ function buildSingleCarafePlan(
 	const fillPercent =
 		carafe.maxMl > 0 ? Math.min(100, Math.round((targetMl / carafe.maxMl) * 1000) / 10) : 0;
 
-	const segments: CarafeSegment[] = items.map((item, idx) => ({
-		id: item.queueItemId,
-		label: item.drink.name,
-		size: item.size,
-		quantity: item.quantity,
-		ml: item.totalMl,
-		percentOfMax: carafe.maxMl > 0 ? (item.totalMl / carafe.maxMl) * 100 : 0,
-		colorIndex: idx % 4
-	}));
+	const segments: CarafeSegment[] =
+		status === 'unverified'
+			? []
+			: items.map((item, idx) => ({
+					id: item.queueItemId,
+					label: item.drink.name,
+					size: item.size,
+					quantity: item.quantity,
+					ml: item.totalMl,
+					percentOfMax: carafe.maxMl > 0 ? (item.totalMl / carafe.maxMl) * 100 : 0,
+					colorIndex: idx % 4
+				}));
 
 	const batches =
 		status === 'overflow' ? buildOverflowBatches(items, carafe, includeBuffer) : [];
@@ -349,6 +365,9 @@ function buildSingleCarafePlan(
 		targetMl,
 		fillPercent,
 		status,
+		hasUnverified,
+		unverifiedItems,
+		singleUnverifiedTarget,
 		minShortfallMl,
 		overflowMl,
 		segments,

@@ -1,0 +1,39 @@
+name: Pour Calibration Report
+description: Share a real-world milk carafe measurement from MAX to help verify BaristaPilot pour sizes
+labels: ['calibration-report']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping verify drink measurements in **BaristaPilot**!
+        If you came here from the **Save & Share** button inside the app, everything is already pre-filled. Just review and click **Create**.
+  - type: input
+    id: machine
+    attributes:
+      label: Coffee Machine
+      placeholder: e.g. De'Longhi Magnifica Duo
+    validations:
+      required: true
+  - type: input
+    id: drink
+    attributes:
+      label: Drink & Size
+      placeholder: e.g. Cappuccino (M)
+    validations:
+      required: true
+  - type: input
+    id: finish-line
+    attributes:
+      label: Starting from MAX, what line did the milk finish at?
+      placeholder: e.g. Line 4 (or halfway between 3 and 4)
+    validations:
+      required: true
+  - type: dropdown
+    id: milk-type
+    attributes:
+      label: Milk Type
+      options:
+        - Dairy (Whole / Semi / Skimmed)
+        - Oat / Plant Barista
+    validations:
+      required: false

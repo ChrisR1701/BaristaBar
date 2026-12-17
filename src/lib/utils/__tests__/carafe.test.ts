@@ -17,13 +17,23 @@ describe('carafe calculation engine', () => {
 	const drinks = createDefaultDrinks();
 	const profile = createDefaultProfiles()[0];
 
-	it('separates Hot and Cool carafe drinks accurately', () => {
+	it('separates Hot and Cool carafe drinks accurately when calibrated', () => {
+		const calibratedDrinks = drinks.map((d) => ({
+			...d,
+			sizes: {
+				S: { ...d.sizes.S, calibrated: true },
+				M: { ...d.sizes.M, calibrated: true },
+				L: { ...d.sizes.L, calibrated: true },
+				XL: { ...d.sizes.XL, calibrated: true }
+			}
+		}));
+
 		const summary = calculateCarafePlans(
 			[
 				{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 1 }, // 86 ml hot
 				{ id: '2', drinkId: 'iced-latte-macchiato', size: 'M', quantity: 1 } // 165 ml cool
 			],
-			drinks,
+			calibratedDrinks,
 			carafes,
 			profile,
 			true
@@ -39,6 +49,52 @@ describe('carafe calculation engine', () => {
 		expect(summary.cool.rawMl).toBe(165);
 		expect(summary.cool.targetMl).toBe(180);
 		expect(summary.cool.status).toBe('optimal');
+	});
+
+	it('switches to Fill-to-MAX unverified mode when a queued drink has not been measured yet', () => {
+		const singleSummary = calculateCarafePlans(
+			[{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 1 }],
+			drinks,
+			carafes,
+			profile,
+			true
+		);
+
+		expect(singleSummary.hot.status).toBe('unverified');
+		expect(singleSummary.hot.hasUnverified).toBe(true);
+		expect(singleSummary.hot.targetMl).toBe(carafes.hot.maxMl);
+		expect(singleSummary.hot.bufferMl).toBe(0);
+		expect(singleSummary.hot.segments).toEqual([]);
+		expect(singleSummary.hot.singleUnverifiedTarget?.drink.id).toBe('cappuccino');
+		expect(singleSummary.hot.singleUnverifiedTarget?.size).toBe('M');
+
+		const multiSummary = calculateCarafePlans(
+			[{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 2 }],
+			drinks,
+			carafes,
+			profile,
+			true
+		);
+
+		expect(multiSummary.hot.status).toBe('unverified');
+		expect(multiSummary.hot.targetMl).toBe(carafes.hot.maxMl);
+		expect(multiSummary.hot.singleUnverifiedTarget).toBeNull();
+
+		const overrideProfile = {
+			...profile,
+			sizeOverrides: { cappuccino: { M: 115 } }
+		};
+		const overrideSummary = calculateCarafePlans(
+			[{ id: '1', drinkId: 'cappuccino', size: 'M', quantity: 1 }],
+			drinks,
+			carafes,
+			overrideProfile,
+			true
+		);
+
+		expect(overrideSummary.hot.status).toBe('optimal');
+		expect(overrideSummary.hot.hasUnverified).toBe(false);
+		expect(overrideSummary.hot.targetMl).toBe(130);
 	});
 
 	it('flags below-min when a tiny pour falls under Line 1 without buffer', () => {

@@ -258,22 +258,23 @@
 						</div>
 					</div>
 					<div class="flex items-center gap-2">
-						<span class="font-bold text-sm tabular-nums">
-							{useLines
-								? formatLineAmount(currentEntry.ml, carafe)
-								: formatVolume(currentEntry.ml, unit)}
-						</span>
-						{#if useLines}
-							<span class="text-xs text-surface-500 tabular-nums">
-								(~{formatVolume(currentEntry.ml, unit)})
-							</span>
-						{/if}
 						{#if currentEntry.calibrated}
+							<span class="font-bold text-sm tabular-nums">
+								{useLines
+									? formatLineAmount(currentEntry.ml, carafe)
+									: formatVolume(currentEntry.ml, unit)}
+							</span>
+							{#if useLines}
+								<span class="text-xs text-surface-500 tabular-nums">
+									(~{formatVolume(currentEntry.ml, unit)})
+								</span>
+							{/if}
 							<span class="badge preset-tonal-success text-[10px] font-semibold">
-								Calibrated ({currentEntry.calibrationCount}×)
+								Verified ({currentEntry.calibrationCount}×)
 							</span>
 						{:else}
-							<span class="badge preset-tonal-warning text-[10px] font-semibold">Estimated</span>
+							<span class="font-bold text-sm">Fill to MAX</span>
+							<span class="badge preset-tonal-warning text-[10px] font-semibold">Unverified</span>
 						{/if}
 					</div>
 				</div>

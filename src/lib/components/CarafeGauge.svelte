@@ -3,14 +3,19 @@
 		AlertTriangle,
 		CheckCircle2,
 		Droplets,
+		ExternalLink,
 		Flame,
 		Info,
 		Layers,
 		Milk,
-		Snowflake
+		Scale,
+		Snowflake,
+		Sparkles,
+		X
 	} from 'lucide-svelte';
+	import PourReportCard from '$lib/components/PourReportCard.svelte';
 	import { appStore } from '$lib/stores/appState.svelte';
-	import { FROTH_DIAL_CODES, type VolumeUnit } from '$lib/types/domain';
+	import { FROTH_DIAL_CODES, type DrinkSize, type VolumeUnit } from '$lib/types/domain';
 	import {
 		carafeLineToMl,
 		describeNotchGuidance,
@@ -29,6 +34,13 @@
 	}
 
 	let { plan, unit, compact = false }: Props = $props();
+
+	let justVerified = $state<{
+		drinkName: string;
+		size: DrinkSize;
+		summary: string;
+		shareUrl?: string;
+	} | null>(null);
 
 	const machine = $derived(appStore.state.machine);
 	const isDualCarafe = $derived(machine.milkSystem === 'dual-carafe');
@@ -60,19 +72,31 @@
 				: 'var(--color-secondary-600)'
 	);
 	const guidance = $derived(
-		describeNotchGuidance(plan.targetMl, plan.carafe, unit, directFromCarton)
+		plan.status === 'unverified'
+			? plan.singleUnverifiedTarget
+				? `Unverified size: fill to MAX so you don't run short, then tap where it finishes below to unlock exact lines.`
+				: `Includes an unverified drink size. Fill to MAX so you don't run short, or queue it solo once to measure it.`
+			: describeNotchGuidance(plan.targetMl, plan.carafe, unit, directFromCarton)
 	);
-	const lineLabel = $derived(formatCarafeLineLabel(plan.targetMl, plan.carafe));
+	const lineLabel = $derived(
+		plan.status === 'unverified' ? 'MAX' : formatCarafeLineLabel(plan.targetMl, plan.carafe)
+	);
 	const targetLineNum = $derived(mlToPourLine(plan.targetMl, plan.carafe));
 	const displayTargetMl = $derived(
 		plan.targetMl <= 0
 			? 0
-			: !hasNotches || plan.status === 'overflow'
-				? plan.targetMl
-				: Math.min(plan.carafe.maxMl, carafeLineToMl(targetLineNum, plan.carafe))
+			: plan.status === 'unverified'
+				? plan.carafe.maxMl
+				: !hasNotches || plan.status === 'overflow'
+					? plan.targetMl
+					: Math.min(plan.carafe.maxMl, carafeLineToMl(targetLineNum, plan.carafe))
 	);
 	const pointerLabel = $derived(
-		useLines ? lineLabel : formatVolume(plan.targetMl, unit)
+		plan.status === 'unverified'
+			? 'MAX'
+			: useLines
+				? lineLabel
+				: formatVolume(plan.targetMl, unit)
 	);
 	const requiredDials = $derived.by(() => {
 		const order = ['MIN', 'MED', 'MAX'] as const;
@@ -187,6 +211,11 @@
 			<span class="badge preset-tonal-success text-xs font-semibold gap-1 shrink-0">
 				<CheckCircle2 class="h-3.5 w-3.5" />
 				Ready
+			</span>
+		{:else if plan.status === 'unverified'}
+			<span class="badge preset-tonal-warning text-xs font-semibold gap-1 shrink-0">
+				<Sparkles class="h-3.5 w-3.5" />
+				Fill to MAX
 			</span>
 		{:else if plan.status === 'below-min'}
 			<span class="badge preset-tonal-warning text-xs font-semibold gap-1 shrink-0">
@@ -1196,17 +1225,23 @@
 
 			{#if plan.rawMl > 0}
 				<div class="flex flex-wrap gap-1.5 text-xs tabular-nums">
-					<span class="badge preset-tonal-surface">
-						Drinks: {useLines
-							? formatLineAmount(plan.rawMl, plan.carafe)
-							: formatVolume(plan.rawMl, unit)}
-					</span>
-					{#if plan.bufferMl > 0}
-						<span class="badge preset-tonal-surface">
-							{useLines
-								? '+ intake buffer'
-								: `+ ${formatVolume(plan.bufferMl, unit)} buffer`}
+					{#if plan.status === 'unverified'}
+						<span class="badge preset-tonal-warning font-semibold">
+							Unverified size
 						</span>
+					{:else}
+						<span class="badge preset-tonal-surface">
+							Drinks: {useLines
+								? formatLineAmount(plan.rawMl, plan.carafe)
+								: formatVolume(plan.rawMl, unit)}
+						</span>
+						{#if plan.bufferMl > 0}
+							<span class="badge preset-tonal-surface">
+								{useLines
+									? '+ intake buffer'
+									: `+ ${formatVolume(plan.bufferMl, unit)} buffer`}
+							</span>
+						{/if}
 					{/if}
 					{#if requiredDials.length > 0 && !isIntakeTube}
 						<span
@@ -1234,6 +1269,75 @@
 			{/if}
 		</div>
 	</div>
+
+	<!-- Interactive Pour Report & Community Contribution -->
+	{#if plan.status === 'unverified' && plan.singleUnverifiedTarget}
+		<div class="mt-3.5">
+			{#if hasNotches}
+				<PourReportCard
+					drink={plan.singleUnverifiedTarget.drink}
+					size={plan.singleUnverifiedTarget.size}
+					carafe={plan.carafe}
+					onSaved={(info) => {
+						justVerified = info;
+					}}
+				/>
+			{:else}
+				<div
+					class="rounded-xl border border-primary-500/35 bg-primary-500/5 p-3 flex items-center justify-between gap-2 flex-wrap"
+				>
+					<p class="text-xs text-surface-700-300">
+						Measure <strong>{plan.singleUnverifiedTarget.drink.name} ({plan.singleUnverifiedTarget.size})</strong> once to unlock exact milk amounts.
+					</p>
+					<button
+						type="button"
+						class="btn btn-xs preset-filled-primary-500 font-semibold"
+						onclick={() =>
+							plan.singleUnverifiedTarget &&
+							appStore.openCalibrationFor(
+								plan.singleUnverifiedTarget.drink.id,
+								plan.singleUnverifiedTarget.size
+							)}
+					>
+						<Scale class="h-3.5 w-3.5" />
+						<span>Measure Now</span>
+					</button>
+				</div>
+			{/if}
+		</div>
+	{:else if justVerified}
+		<div
+			class="mt-3.5 rounded-xl border border-success-500/40 bg-success-500/10 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap"
+		>
+			<div class="flex items-center gap-2 text-xs min-w-0">
+				<CheckCircle2 class="h-4 w-4 text-success-500 shrink-0" />
+				<span class="truncate">
+					<strong>{justVerified.drinkName} ({justVerified.size})</strong> verified at <strong>{justVerified.summary}</strong>!
+				</span>
+			</div>
+			<div class="flex items-center gap-1.5 shrink-0">
+				{#if justVerified.shareUrl}
+					<a
+						href={justVerified.shareUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="btn btn-xs preset-filled-primary-500 font-semibold"
+					>
+						<ExternalLink class="h-3 w-3" />
+						<span>Share Report</span>
+					</a>
+				{/if}
+				<button
+					type="button"
+					class="btn-icon btn-icon-xs preset-tonal-surface"
+					onclick={() => (justVerified = null)}
+					aria-label="Dismiss"
+				>
+					<X class="h-3.5 w-3.5" />
+				</button>
+			</div>
+		</div>
+	{/if}
 
 	<!-- Milk & Storage Tip -->
 	<div

@@ -81,8 +81,8 @@
 			.map((fav) => {
 				const drink = map.get(fav.drinkId);
 				if (!drink) return null;
-				const { ml } = getEffectiveMilkMl(drink, fav.size, appStore.activeProfile);
-				return { ...fav, drink, ml };
+				const { ml, calibrated } = getEffectiveMilkMl(drink, fav.size, appStore.activeProfile);
+				return { ...fav, drink, ml, calibrated };
 			})
 			.filter((x): x is NonNullable<typeof x> => x !== null);
 	});
@@ -120,7 +120,9 @@
 							<span class="badge preset-filled-surface-800-200 text-[10px] px-1.5 py-0">
 								{fav.size}
 							</span>
-							<span class="text-xs opacity-80 tabular-nums">{formatAmount(fav.ml, fav.drink.carafe)}</span>
+							<span class="text-xs opacity-80 tabular-nums">
+								{fav.calibrated || isIntakeTube ? formatAmount(fav.ml, fav.drink.carafe) : 'MAX'}
+							</span>
 						</button>
 					{/each}
 				</div>
@@ -285,23 +287,32 @@
 					<!-- Compact Bottom readout + Add button -->
 					<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-surface-200-800/70">
 						<div class="flex items-center gap-1.5 flex-wrap min-w-0">
-							<span class="text-sm sm:text-base font-extrabold tabular-nums">
-								{formatAmount(effective.ml, drink.carafe)}
-							</span>
-							{#if useLinesForDrink}
-								<span class="text-[10px] text-surface-500 tabular-nums">
-									(~{formatVolume(effective.ml, unit)})
+							{#if effective.calibrated || isIntakeTube}
+								<span class="text-sm sm:text-base font-extrabold tabular-nums">
+									{formatAmount(effective.ml, drink.carafe)}
 								</span>
-							{/if}
-							{#if effective.isProfileOverride}
-								<span class="badge preset-tonal-tertiary text-[9px] font-semibold px-1.5 py-0">Custom</span>
-							{:else if effective.calibrated}
-								<span class="badge preset-tonal-success text-[9px] font-semibold px-1.5 py-0 gap-0.5">
-									<Check class="h-2.5 w-2.5" />
-									Cal.
-								</span>
+								{#if useLinesForDrink}
+									<span class="text-[10px] text-surface-500 tabular-nums">
+										(~{formatVolume(effective.ml, unit)})
+									</span>
+								{/if}
+								{#if effective.isProfileOverride}
+									<span class="badge preset-tonal-tertiary text-[9px] font-semibold px-1.5 py-0">Custom</span>
+								{:else if effective.calibrated}
+									<span class="badge preset-tonal-success text-[9px] font-semibold px-1.5 py-0 gap-0.5">
+										<Check class="h-2.5 w-2.5" />
+										Verified
+									</span>
+								{:else}
+									<span class="badge preset-tonal-warning text-[9px] font-semibold px-1.5 py-0">Unverified</span>
+								{/if}
 							{:else}
-								<span class="badge preset-tonal-warning text-[9px] font-semibold px-1.5 py-0">Est.</span>
+								<span class="text-sm sm:text-base font-extrabold">
+									Fill to MAX
+								</span>
+								<span class="badge preset-tonal-warning text-[9px] font-semibold px-1.5 py-0">
+									Unverified
+								</span>
 							{/if}
 						</div>
 
@@ -421,7 +432,10 @@
 									</p>
 								</div>
 								<p class="text-xs text-surface-600-400 tabular-nums pl-3.5">
-									{#if useLinesForItem}
+									{#if !item.calibrated && !isIntakeTube}
+										<strong>Fill to MAX</strong>
+										<span class="text-warning-500 font-semibold">· Unverified</span>
+									{:else if useLinesForItem}
 										{#if item.quantity === 1}
 											<strong>{formatAmount(item.totalMl, item.drink.carafe)}</strong>
 										{:else}

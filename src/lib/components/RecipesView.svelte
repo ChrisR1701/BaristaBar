@@ -225,15 +225,24 @@
 								{#if entry.calibrated}
 									<Check class="h-2.5 w-2.5 text-success-500" />
 								{:else}
-									<span class="text-[9px] text-warning-500">Est</span>
+									<span class="text-[9px] text-warning-500 font-semibold">MAX</span>
 								{/if}
 							</div>
-							<p class="text-xs font-bold tabular-nums mt-0.5">
-								{formatAmount(entry.ml, drink.carafe)}
-							</p>
-							{#if useLinesForDrink}
-								<p class="text-[9px] text-surface-500 tabular-nums">
-									~{formatVolume(entry.ml, unit)}
+							{#if entry.calibrated || isIntakeTube}
+								<p class="text-xs font-bold tabular-nums mt-0.5">
+									{formatAmount(entry.ml, drink.carafe)}
+								</p>
+								{#if useLinesForDrink}
+									<p class="text-[9px] text-surface-500 tabular-nums">
+										~{formatVolume(entry.ml, unit)}
+									</p>
+								{/if}
+							{:else}
+								<p class="text-xs font-bold mt-0.5 text-surface-700-300">
+									Unverified
+								</p>
+								<p class="text-[9px] text-surface-500">
+									Tap to measure
 								</p>
 							{/if}
 						</button>

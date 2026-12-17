@@ -42,6 +42,11 @@ import {
 	formatGrinderSetting
 } from '$lib/utils/grinder';
 import { countAttentionTasks } from '$lib/utils/maintenance';
+import { base } from '$app/paths';
+import {
+	applyCommunityCalibrations,
+	type CommunityCalibrationDataset
+} from '$lib/utils/communityCalibration';
 import {
 	clearAppState,
 	exportStateJson,
@@ -116,6 +121,28 @@ class AppStore {
 		this.state = loadAppState();
 		this.hydrated = true;
 		this.applyThemeToDocument(this.state.settings.themeMode);
+		void this.syncCommunityCalibrations();
+	}
+
+	async syncCommunityCalibrations() {
+		if (typeof fetch === 'undefined') return;
+		try {
+			const res = await fetch(`${base}/community-calibrations.json`, { cache: 'no-cache' });
+			if (!res.ok) return;
+			const dataset = (await res.json()) as CommunityCalibrationDataset;
+			if (!dataset || dataset.schemaVersion !== 1 || !dataset.machines) return;
+			const { drinks, updatedCount } = applyCommunityCalibrations(
+				this.state.drinks,
+				this.state.machine.presetId,
+				dataset
+			);
+			if (updatedCount > 0) {
+				this.state.drinks = drinks;
+				this.persist();
+			}
+		} catch {
+			// Offline or unavailable: fall back cleanly to local state and built-in defaults
+		}
 	}
 
 	persist() {
@@ -134,7 +161,7 @@ class AppStore {
 		});
 		const meta = document.querySelector('meta[name="theme-color"]');
 		if (meta) {
-			meta.setAttribute('content', mode === 'dark' ? '#111827' : '#ffffff');
+			meta.setAttribute('content', mode === 'dark' ? '#0b1120' : '#f4f7fb');
 		}
 	}
 
