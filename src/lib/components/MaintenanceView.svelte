@@ -372,7 +372,7 @@
 							{/if}
 						</li>
 						<li><strong>Grinder Spec:</strong> {activePreset.grinderNote}.</li>
-						<li><strong>Multiple Profiles:</strong> Mirror your machine’s user profiles in BaristaPilot Settings if multiple people share the machine.</li>
+						<li><strong>Multiple Profiles:</strong> Mirror your machine’s user profiles in PuckPilot Settings if multiple people share the machine.</li>
 						<li><strong>Custom Brew Volumes:</strong> Note that saved custom volume presets typically apply to hot milk and black coffee drinks.</li>
 						{#if appStore.state.machine.waterTankLiters || appStore.state.machine.beanHopperGrams}
 							<li>

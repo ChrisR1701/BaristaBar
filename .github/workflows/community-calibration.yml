@@ -52,7 +52,7 @@ jobs:
                 headers: {
                   Authorization: `Bearer ${process.env.GH_TOKEN}`,
                   Accept: 'application/vnd.github+json',
-                  'User-Agent': 'BaristaPilot-Calibration-Aggregator'
+                  'User-Agent': 'PuckPilot-Calibration-Aggregator'
                 }
               });
               if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
@@ -66,7 +66,13 @@ jobs:
           }
 
           function extractPayload(body) {
-            if (!body || !body.includes('baristapilot-calibration-v1')) return null;
+            if (
+              !body ||
+              (!body.includes('puckpilot-calibration-v1') &&
+                !body.includes('baristapilot-calibration-v1'))
+            ) {
+              return null;
+            }
             const match = body.match(/```json\s*([\s\S]*?)\s*```/);
             if (!match) return null;
             try {
@@ -132,10 +138,10 @@ jobs:
                   Authorization: `Bearer ${process.env.GH_TOKEN}`,
                   Accept: 'application/vnd.github+json',
                   'Content-Type': 'application/json',
-                  'User-Agent': 'BaristaPilot-Calibration-Aggregator'
+                  'User-Agent': 'PuckPilot-Calibration-Aggregator'
                 },
                 body: JSON.stringify({
-                  body: 'Thanks for contributing to BaristaPilot! This verified pour has been aggregated into `static/community-calibrations.json` and will sync automatically to all BaristaPilot users.'
+                  body: 'Thanks for contributing to PuckPilot! This verified pour has been aggregated into `static/community-calibrations.json` and will sync automatically to all PuckPilot users.'
                 })
               });
             }

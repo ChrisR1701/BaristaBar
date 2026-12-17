@@ -148,7 +148,7 @@
 			</h2>
 			<p class="text-xs sm:text-sm text-surface-600-400">
 				{#if appStore.calibrateSubTab === 'milk'}
-					Measure one brew on your espresso machine and let BaristaPilot dial in exact milk usage automatically.
+					Measure one brew on your espresso machine and let PuckPilot dial in exact milk usage automatically.
 				{:else}
 					Time and diagnose espresso shots to find the ideal {dial.min}–{dial.max} burr setting for each bag of beans.
 				{/if}

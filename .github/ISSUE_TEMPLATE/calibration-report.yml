@@ -1,11 +1,11 @@
 name: Pour Calibration Report
-description: Share a real-world milk carafe measurement from MAX to help verify BaristaPilot pour sizes
+description: Share a real-world milk carafe measurement from MAX to help verify PuckPilot pour sizes
 labels: ['calibration-report']
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping verify drink measurements in **BaristaPilot**!
+        Thanks for helping verify drink measurements in **PuckPilot**!
         If you came here from the **Save & Share** button inside the app, everything is already pre-filled. Just review and click **Create**.
   - type: input
     id: machine

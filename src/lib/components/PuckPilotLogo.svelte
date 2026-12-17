@@ -9,7 +9,7 @@
 	let {
 		class: className = 'h-9 w-9',
 		variant = 'badge',
-		ariaLabel = 'BaristaPilot logo'
+		ariaLabel = 'PuckPilot logo'
 	}: Props = $props();
 
 	const uid = $props.id();

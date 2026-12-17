@@ -19,7 +19,7 @@
 		Sun,
 		Wrench
 	} from 'lucide-svelte';
-	import BaristaPilotLogo from '$lib/components/BaristaPilotLogo.svelte';
+	import PuckPilotLogo from '$lib/components/PuckPilotLogo.svelte';
 	import BrandVisual from '$lib/components/BrandVisual.svelte';
 	import DrinkVisual from '$lib/components/DrinkVisual.svelte';
 	import MachineTemplateCreator, {
@@ -285,10 +285,10 @@
 	>
 		<div class="mx-auto w-full max-w-2xl px-4 py-3 flex items-center justify-between gap-3">
 			<div class="flex items-center gap-2.5">
-				<BaristaPilotLogo class="h-9 w-9 shadow-sm" />
+				<PuckPilotLogo class="h-9 w-9 shadow-sm" />
 				<div>
 					<span class="block font-extrabold text-base tracking-tight leading-tight">
-						Barista<span class="text-primary-600-400">Pilot</span>
+						Puck<span class="text-primary-600-400">Pilot</span>
 					</span>
 					<span class="text-[11px] text-surface-600-400">
 						Guided Setup · Step {Math.min(step + 1, setupSteps.length)} of {setupSteps.length} · {activeStepMeta.label}
@@ -349,7 +349,7 @@
 			class="step-panel data-[state=closed]:hidden flex-1 flex flex-col justify-center py-4 sm:py-8 space-y-8"
 		>
 			<div class="flex flex-col items-center text-center space-y-5">
-				<!-- Animated BaristaPilot Captain Stripes Cup Emblem -->
+				<!-- Animated PuckPilot Captain Stripes Cup Emblem -->
 				<div class="relative flex items-center justify-center welcome-logo-enter">
 					<div
 						class="welcome-aura absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-primary-500/35 via-secondary-400/25 to-primary-600/30 blur-xl"
@@ -364,7 +364,7 @@
 							fill="none"
 							class="h-full w-full"
 							role="img"
-							aria-label="BaristaPilot logo"
+							aria-label="PuckPilot logo"
 						>
 							<defs>
 								<linearGradient id="welcome-brand-bg" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
@@ -423,7 +423,7 @@
 						Home Espresso Co-Pilot
 					</span>
 					<h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-						Welcome to Barista<span class="text-primary-600-400">Pilot</span>
+						Welcome to Puck<span class="text-primary-600-400">Pilot</span>
 					</h1>
 					<p class="text-sm sm:text-base text-surface-600-400 leading-relaxed">
 						Pour the exact milk you need, dial in your grinder for every bag of beans, and stay ahead of machine care, all tailored to your espresso machine.

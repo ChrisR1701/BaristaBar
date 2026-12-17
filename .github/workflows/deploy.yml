@@ -1,4 +1,4 @@
-name: Deploy BaristaPilot to GitHub Pages
+name: Deploy PuckPilot to GitHub Pages
 
 on:
   push:

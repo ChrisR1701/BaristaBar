@@ -8,8 +8,8 @@ import type {
 } from '$lib/types/domain';
 import { carafeLineToMl, getSortedNotches } from '$lib/utils/carafe';
 
-export const GITHUB_REPO = 'ChrisR1701/BaristaPilot';
-export const CALIBRATION_REPORT_MARKER = 'baristapilot-calibration-v1';
+export const GITHUB_REPO = 'ChrisR1701/PuckPilot';
+export const CALIBRATION_REPORT_MARKER = 'puckpilot-calibration-v1';
 
 /**
  * Optional serverless relay endpoint (e.g. Cloudflare Worker) for 1-click background submission.

@@ -71,7 +71,7 @@ describe('community calibration utilities', () => {
 		const url = buildGitHubReportUrl(payload);
 		const parsed = new URL(url);
 		expect(parsed.origin).toBe('https://github.com');
-		expect(parsed.pathname).toBe('/ChrisR1701/BaristaPilot/issues/new');
+		expect(parsed.pathname).toBe('/ChrisR1701/PuckPilot/issues/new');
 		expect(parsed.searchParams.get('labels')).toBe('calibration-report');
 		expect(parsed.searchParams.get('title')).toContain('Cappuccino (L) = 2 lines');
 

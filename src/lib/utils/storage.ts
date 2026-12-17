@@ -13,8 +13,9 @@ import type {
 import { DRINK_SIZES } from '$lib/types/domain';
 import { clampGrinderSetting } from '$lib/utils/grinder';
 
-export const STORAGE_KEY = 'baristapilot:state:v1';
+export const STORAGE_KEY = 'puckpilot:state:v1';
 const LEGACY_STORAGE_KEYS = [
+	'baristapilot:state:v1',
 	'baristabar:state:v1',
 	'delonghi-assistant:state:v1',
 	'cremalab:state:v1'

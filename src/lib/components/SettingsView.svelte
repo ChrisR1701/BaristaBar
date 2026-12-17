@@ -140,10 +140,10 @@
 			.replace(/[^a-z0-9]+/g, '-')
 			.replace(/^-|-$/g, '');
 		a.href = url;
-		a.download = `baristapilot-machine-${slug || 'custom'}.json`;
+		a.download = `puckpilot-machine-${slug || 'custom'}.json`;
 		a.click();
 		URL.revokeObjectURL(url);
-		appStore.notify('Template exported', `Downloaded baristapilot-machine-${slug || 'custom'}.json`, 'success');
+		appStore.notify('Template exported', `Downloaded puckpilot-machine-${slug || 'custom'}.json`, 'success');
 	}
 
 	async function handleImportTemplate(e: Event) {
@@ -237,12 +237,12 @@
 		const a = document.createElement('a');
 		const stamp = new Date().toISOString().slice(0, 10);
 		a.href = url;
-		a.download = `baristapilot-backup-${stamp}.json`;
+		a.download = `puckpilot-backup-${stamp}.json`;
 		a.click();
 		URL.revokeObjectURL(url);
 		appStore.notify(
 			'Backup exported',
-			`Downloaded baristapilot-backup-${stamp}.json`,
+			`Downloaded puckpilot-backup-${stamp}.json`,
 			'success'
 		);
 	}
