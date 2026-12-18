@@ -86,7 +86,12 @@ export function createDefaultDrinks(): DrinkRecipe[] {
 			name: 'Flat White',
 			carafe: 'hot',
 			defaultSize: 'M',
-			sizes: estSizes(95, 130, 160, 195),
+			sizes: {
+				S: { ml: 95, calibrated: false, calibrationCount: 0 },
+				M: { ml: 130, calibrated: false, calibrationCount: 0 },
+				L: { ml: 160, calibrated: false, calibrationCount: 0 },
+				XL: { ml: 187, calibrated: true, calibrationCount: 1 }
+			},
 			frothLevel: 'creamy',
 			aromaLevel: 4,
 			recommendedMugMl: 220,

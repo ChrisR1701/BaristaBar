@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T12:00:00Z",
+  "updatedAt": "2026-12-18T13:07:00Z",
   "machines": {
     "delonghi-magnifica-duo": {
       "cappuccino": {
@@ -9,6 +9,14 @@
           "usedLines": 2.5,
           "reports": 1,
           "updatedAt": "2026-12-15T16:00:00Z"
+        }
+      },
+      "flat-white": {
+        "XL": {
+          "ml": 187,
+          "usedLines": 3.5,
+          "reports": 1,
+          "updatedAt": "2026-12-18T13:07:00Z"
         }
       },
       "latte-macchiato": {

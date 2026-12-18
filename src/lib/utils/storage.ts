@@ -217,34 +217,52 @@ export function validateAppState(candidate: unknown): {
 	const upgradeDrinksToManual = (drinks: DrinkRecipe[]): DrinkRecipe[] => {
 		const fallbackById = new Map(fallback.drinks.map((d) => [d.id, d]));
 		const upgraded = drinks.map((d) => {
-			if ((d.id === 'flat-white' || d.id === 'iced-flat-white') && d.frothLevel === 'light' && !d.isCustom) {
-				return { ...d, frothLevel: 'creamy' as const };
+			let next = d;
+			if ((next.id === 'flat-white' || next.id === 'iced-flat-white') && next.frothLevel === 'light' && !next.isCustom) {
+				next = { ...next, frothLevel: 'creamy' as const };
 			}
 			if (
-				d.id === 'cappuccino' &&
-				!d.isCustom &&
-				Object.values(d.sizes).every((s) => !s.calibrated) &&
-				d.sizes.XL.ml === 190
+				next.id === 'flat-white' &&
+				!next.isCustom &&
+				!next.sizes.XL.calibrated &&
+				next.sizes.XL.ml === 195
+			) {
+				const def = fallbackById.get('flat-white');
+				if (def) {
+					next = {
+						...next,
+						sizes: {
+							...next.sizes,
+							XL: def.sizes.XL
+						}
+					};
+				}
+			}
+			if (
+				next.id === 'cappuccino' &&
+				!next.isCustom &&
+				Object.values(next.sizes).every((s) => !s.calibrated) &&
+				next.sizes.XL.ml === 190
 			) {
 				const def = fallbackById.get('cappuccino');
 				if (def) {
-					return { ...d, sizes: def.sizes };
+					return { ...next, sizes: def.sizes };
 				}
 			}
 			if (
-				d.id === 'latte-macchiato' &&
-				!d.isCustom &&
-				!d.sizes.S.calibrated &&
-				!d.sizes.M.calibrated &&
-				!d.sizes.L.calibrated &&
-				(d.sizes.XL.ml === 260 || (d.sizes.XL.ml === 230 && d.sizes.L.ml === 201))
+				next.id === 'latte-macchiato' &&
+				!next.isCustom &&
+				!next.sizes.S.calibrated &&
+				!next.sizes.M.calibrated &&
+				!next.sizes.L.calibrated &&
+				(next.sizes.XL.ml === 260 || (next.sizes.XL.ml === 230 && next.sizes.L.ml === 201))
 			) {
 				const def = fallbackById.get('latte-macchiato');
 				if (def) {
-					return { ...d, sizes: def.sizes };
+					return { ...next, sizes: def.sizes };
 				}
 			}
-			return d;
+			return next;
 		});
 
 		const existingIds = new Set(upgraded.map((d) => d.id));
